@@ -1,17 +1,18 @@
-# Plan vigente (provisional)
+# Plan vigente
 
-Completado y confirmado contra Git: fases 1–6, 7A, 7B.1 (checkpoint 13, `21b0efb25a587ecbb530aecfb850f14c2b8d2872`), 7B.2, 7B.3 (cierre en checkpoint 17, `2665f41eddf4dc2b210eabcccc8a2c626717e221`), 7B.4 (checkpoint 18, `10fd04c2c259e6ae35b3b366a223857b53e7794a`) y 7B.5 (checkpoint 19, `5a5b346b52a8c900581a6c76949573be9628f295`).
+## Estado completado
 
-7C (comparación acumulada CP12↔CP19) queda cerrada tras auditoría independiente 7C-C y correcciones documentales: sus conteos de wrapper son intentos de `fetch`, no tráfico de red efectivo; la explicación HTTP/SQL es hipótesis plausible, no causalidad confirmada. 7B.6 queda diferida y no constituye requisito para producción.
+Las fases 1–8 están cerradas; CP21 es `f03d3a803fbe5563d2be5862aa751683a07059e7`. El historial de checkpoints verificable está en `CHECKPOINTS.md`. La Fase 9 decidió reactivar Vercel Pro y conservar Supabase Free, Vercel Blob y Upstash; Cloudflare R2 sigue aplazado. La Fase 10 realizó el respaldo/ensayo reportados y el despliegue de CP21. Estos últimos hechos externos se distinguen de la evidencia Git en `HANDOFF.md`.
 
-Fase 8A (auditoría técnica final de solo lectura), 8B.1 (diagnóstico/diseño), 8B.2 (implementación), 8C (auditoría independiente), 8C-R, 8C-R3 y 8C-R4 (revisión final de solo lectura, favorable, sin hallazgos nuevos) están completadas. **Fase 8 queda cerrada.** El propietario aprobó el informe 8C-R4 y autorizó la consolidación en checkpoint 21: un único commit que agrupa lo ya aprobado en 8B.2/8C-R/8C-R2/8C-R3, sin modificaciones funcionales nuevas. El checkpoint 21 no se inventa acá: su hash real se registra en `CHECKPOINTS.md` una vez creado el commit, con su hash verdadero, siguiendo la misma convención usada para checkpoints anteriores.
+La Fase 11C concluyó la auditoría local de referencias: las 511 referencias actuales a Supabase Storage tienen una correspondencia exacta por pathname en el inventario de Vercel Blob y disponen de las variantes requeridas. Esto no verifica identidad binaria ni autoriza ninguna escritura.
 
-Pendiente de autorización (no iniciar sin ella):
+## Próximas fases, todas pendientes de autorización independiente
 
-1. **7B.6**: diferida; evaluar relaciones anidadas de PostgREST, tamaño de lotes e índices solo si un experimento futuro mide red efectiva, tiempo SQL, filas/planes/I/O y justifica el cambio. No es requisito para producción; no migraciones por defecto.
-2. **Resto de la Fase 8**: deduplicación de CSV de ventas y mensajes de error crudos quedan diferidos, sin fecha, pendiente de autorización separada. La fila de checkpoint 20 ya está documentada.
-3. **Fase 9**: comparar hosting y costos vigentes, compatibilidad con ISR y Blob, restricciones comerciales, y evaluar el warning histórico de `node:crypto` en Edge Instrumentation (diferido desde 8C-R3, sin corregir hasta ahora). No autorizada ni iniciada.
-4. **Fase 10**: preproducción aislada, plan de rollback, autorización de publicación, observación de métricas reales.
-5. **HATTRICK LAB**: estudio educativo posterior con los checkpoints y ejercicios de este proyecto.
+1. **11D.1 — identidad de contenido:** definir y ejecutar una comprobación acotada y segura de contenido/checksum. Hasta entonces, la equivalencia solo es por pathname y disponibilidad de variantes.
+2. **11D.2 — respaldo actualizado y reversibilidad:** confirmar respaldo actual, alcance de rollback, criterios de parada y evidencia mínima antes de cualquier cambio de referencias.
+3. **11D.3 — ensayo aislado:** probar recuperación, rollback e invalidaciones en un entorno aislado; no tocar producción.
+4. **11E — recuperación productiva:** solo tras una autorización separada que defina lote, respaldo, verificación, rollback e invalidación. El `recovery-manifest` no concede autorización de escritura.
+5. **11F — validación y monitoreo:** comprobar referencias, variantes, caché/métricas y consumo posterior con períodos comparables.
+6. **7B.6 y deuda de Fase 8:** continúan diferidas. Cualquier análisis de rendimiento debe medir HTTP efectivo, SQL, filas/bytes y tiempo sobre el mismo dataset; no se infieren ahorros de facturación.
 
-No ejecutar esta lista automáticamente. Si una fase futura resuelve parte de otra, proponerlo antes de implementar. Cada fase requiere alcance, pruebas y aprobación independiente del commit — ninguna autorización es transitiva entre fases ni entre agentes.
+No ejecutar esta lista automáticamente. Cada fase requiere alcance, responsable, pruebas, autorización y decisión de commit independientes; ninguna autorización es transitiva entre fases ni entre agentes.

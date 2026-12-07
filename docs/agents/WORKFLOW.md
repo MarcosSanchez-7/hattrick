@@ -21,3 +21,11 @@ Abrir la raíz real del repositorio en ambos agentes. Instalar o iniciar sesión
 ## Prompt de cesión de turno
 
 > Termina la tarea actual en el punto en que esté. Entrega: estado de Git (HEAD, rama, diff), archivos tocados, resultado de las pruebas que realmente corriste (o la aclaración de que no corriste ninguna), procesos y recursos que tengas ocupados. Detén únicamente los procesos que vos mismo iniciaste, y solo si es seguro hacerlo. No continúes ni modifiques nada más hasta recibir nueva autorización del propietario.
+
+## Operaciones y autorizaciones coordinadas externamente
+
+Si el propietario coordina una fase fuera del repositorio (por ejemplo, mediante otra conversación, consola administrada o SQL Editor), el agente que retome el trabajo no debe inferir que los demás agentes comparten ese contexto. Antes de actuar, el propietario debe dejar una autorización de enlace que identifique alcance, escritor/auditor, base Git, operaciones permitidas, operaciones ya realizadas y restricciones vigentes.
+
+El escritor autorizado registra oportunamente en `HANDOFF.md` un resumen con fecha, fuente de la afirmación y límite probatorio: **verificado localmente**, **reportado por el propietario**, o **auditado desde un artefacto local**. Las métricas se centralizan en `BENCHMARKS.md`, las decisiones/arquitectura en el documento temático correspondiente y las fases pendientes en `PLAN.md`; no se duplican artefactos productivos ni secretos. Si la actualización se demoró, se regulariza sin reescribir ni borrar el historial: una cabecera nueva prevalece y deja explícita la contradicción resuelta.
+
+Una autorización externa documentada no sustituye la autorización puntual requerida para escrituras, commits, despliegues o infraestructura. El agente que detecte una contradicción, un cambio documental ajeno o una ausencia de autorización suficiente se detiene y pide aclaración al propietario.

@@ -1,19 +1,36 @@
 # Estado y transferencia
 
-Fecha: 2026-11-27. Estado verificado contra Git al momento de escribir esto.
+Fecha de regularización: 2026-12-06. El estado activo se verificó contra Git y contra código local cuando se indica; las operaciones externas se señalan expresamente como reportadas por el propietario.
 
-- **Checkpoint 21 en curso de consolidación** sobre la base confirmada checkpoint 20 (`804a11c018ed57dfca806afade75bd29aaf29fc9`). Su hash real se registra en `CHECKPOINTS.md` en la próxima actualización posterior al commit, siguiendo la misma convención usada para checkpoints anteriores — no se inventa ni se asume aquí.
-- **Fase 8C-R4 (auditoría final de solo lectura): favorable, sin hallazgos nuevos.** El propietario aprobó el informe y autorizó la consolidación de CP21. Claude Code pasa de auditor de solo lectura a escritor exclusivo para esta tarea de consolidación documental y de commit; Codex permanece inactivo.
-- Los registros anteriores se conservan abajo como historial; este encabezado prevalece sobre estados de turno o checkpoints más antiguos.
-- Producción en Vercel suspendida según historial reportado en fases anteriores; no reactivar sin autorización separada.
+- **Checkpoint 21:** `f03d3a803fbe5563d2be5862aa751683a07059e7` (`feat(security): enforce granular admin authorization and sensitive data boundaries`) existe en `main` y fue verificado con Git. El despliegue productivo de ese commit es una operación declarada por el propietario, no revalidada desde este turno.
+- **Fases 9–11:** concluidas como decisiones, operaciones y auditorías coordinadas externamente. Su registro principal está en esta cabecera, las métricas en `BENCHMARKS.md`, la arquitectura de imágenes en `ARCHITECTURE.md` y los próximos pasos en `PLAN.md`.
+- **Estado de turno:** Fase 11C-DOC completada documentalmente por Codex, único escritor autorizado para esta actualización. Queda pendiente auditoría independiente antes de consolidar un checkpoint documental; esta autorización no permite commit, push, despliegue ni operación productiva.
+- **Alcance de 11C-DOC:** solo los documentos compartidos indicados por el propietario. No se accedió a credenciales, respaldos, producción, infraestructura ni a los siete archivos históricos protegidos.
+- **Árbol de trabajo al iniciar:** `main`, sin cambios previos en `docs/agents/`; se preservan cambios ajenos preexistentes fuera de esta documentación.
 
-## Registro de turno
+## Fases 9–11 — estado regularizado
 
-- **Estado:** en curso — consolidación CP21. Claude Code es el único escritor autorizado para esta tarea puntual (preparar staging explícito, commit único, documentación). Codex inactivo.
-- **Último checkpoint confirmado antes de este turno:** 20 (`804a11c018ed57dfca806afade75bd29aaf29fc9`, `docs(perf): consolidate cumulative benchmark findings`) en `main`.
-- **Rama y worktree:** `main`, un único worktree; sin staging previo. Estado verificado al iniciar CP21: 114 diffs de contenido + `lib/data.ts` modificado sin diff real (115 `M` en total), 8 archivos nuevos de fase y siete no rastreados históricos intactos — coincide exactamente con lo esperado por el propietario.
-- **Alcance de este turno:** consolidar en un único commit exclusivamente lo ya aprobado en 8B.2, 8C-R, 8C-R2, 8C-R3 y la revisión favorable 8C-R4. Sin modificaciones funcionales nuevas, sin refactors, sin repetir pruebas ni auditorías. Excluye `lib/data.ts` (sin diff de contenido) y los siete archivos históricos no rastreados.
-- **Auditoría 8C-R4 — resumen de lo verificado por lectura directa de código (no solo documentación):** el hallazgo HIGH de 8C-R2 sobre movimientos quedó correctamente resuelto — `inventory.movements.read` es un permiso nuevo y distinto de `inventory.read`, concedido exclusivamente a superadmin/editor, comprobado antes de cualquier lectura sensible tanto en `GET /api/admin/inventory/movements` como en la página `/gestion-ssjblue/inventario/movimientos`, con el enlace de interfaz oculto a viewer/vendedor y sin ruta alternativa de acceso (verificado por grep exhaustivo de consumidores de `getInventoryMovements`). El fixture sintético de movimientos usa un ejecutor `psql` dedicado con `ON_ERROR_STOP`, parser estricto de un único `bigint` seguro, confirmación de identidad del movimiento (`sale_online`/nota/responsable) y limpieza en `finally` que preserva el error original. Las pruebas positivas verifican presencia real de datos sensibles para roles autorizados; las negativas distinguen correctamente 403/401/redirección manual de una respuesta vacía o un error. Sin cambios a SQL/RLS/RPC/migraciones, TTL, invalidaciones, dependencias ni infraestructura en todo el acumulado 8B.2–8C-R4.
+### Fase 9 — infraestructura
+
+- **Histórico reportado por el propietario:** Vercel Hobby fue suspendido por Fast Origin Transfer. Se decidió reactivar Vercel Pro para medir las optimizaciones sobre la misma infraestructura; se conservaron Supabase Free, Vercel Blob y Upstash. La migración a Cloudflare R2 quedó aplazada y no hubo modificaciones DNS en esta fase.
+
+### Fase 10 — respaldo y despliegue
+
+- **Verificable localmente:** CP21 y su hash anterior de rollback `3897baccf3ccead11d5e7577af7167cb3fc08e51` existen en el historial Git local.
+- **Histórico reportado por el propietario:** el 2026-11-27 se realizó un respaldo de PostgreSQL y se validó su restauración en un entorno aislado (23 tablas y 2.891 filas). El respaldo original quedó fuera del repositorio. El propietario aceptó aplazar una segunda copia independiente y un respaldo de imágenes, y autorizó y realizó el despliegue de CP21. Este turno no accedió a respaldos ni credenciales, por lo que no vuelve a verificar esas operaciones.
+
+### Fase 11 — almacenamiento de imágenes
+
+- **Verificable localmente:** `migracion-netlify` contiene `7cd62272bbf0253369c1ceab1a2f4041ed490e00` (2026-11-02), cuyo mensaje declara la copia de unas 2.169 imágenes de Vercel Blob a Supabase Storage y la actualización de referencias sin borrar Blob. Ese commit no es ancestro de `main`. El código actual sube originales y variantes nuevas a Vercel Blob; `imageVariant()` solo construye URLs de variantes para el host propio de Blob.
+- **Operaciones autorizadas y ejecutadas manualmente por el propietario:** inventarios remotos y consultas SQL estrictamente de lectura. Las herramientas temporales fueron preparadas/auditadas localmente; la corrección de compatibilidad de PowerShell 5.1 y la reconciliación posterior no hicieron conexiones remotas.
+- **Inventario histórico de Supabase Storage, reportado por el propietario durante 11B:** la consulta SQL de solo lectura contra producción informó el bucket `product-images` con 2.169 objetos y 313,08 MB; 549 originales/u otros, 549 variantes `card`, 549 `thumb` y 522 `detail`, creados el 2026-11-02. Es consistente con el mensaje del commit histórico `7cd6227`, pero este inventario no fue verificado independientemente durante las auditorías locales de 11C.
+- **Resultados auditados localmente en 11C:** inventario de Vercel Blob de 2.405 objetos y 346.329.568 bytes; 604 referencias directas (511 Supabase, 58 Blob y 35 de otros proveedores); 511/511 correspondencias exactas por pathname; cero variantes requeridas faltantes. Hubo 466 referencias de productos en 127 productos únicos: 108 con `is_visible=true` y 19 con `is_visible=false`; la visibilidad efectiva heredada por categoría no se determinó. Las 27 referencias incrustadas fueron duplicados estructurales de referencias directas. La diferencia histórica 609 frente a 604 no tiene causa demostrada. Las 11/11 pruebas focalizadas y la auditoría independiente final fueron favorables.
+- **Límite probatorio:** se verificaron pathname y disponibilidad de variantes, no identidad de contenido: no se descargaron archivos ni se calcularon checksums. Las URLs de Supabase no reciben una variante optimizada derivada por `imageVariant()`.
+- **Artefactos externos:** manifiestos, exportaciones y resultados de la reconciliación permanecen fuera de Git en `C:\hattrick-blob-audit-11c1\`; no se incorporan contenidos productivos al repositorio.
+
+## Registro histórico previo a CP21
+
+Los registros siguientes se preservan como historial de decisiones, autorizaciones y resultados anteriores. La cabecera anterior y cualquier estado de turno o producción que contradiga esta sección fueron sustituidos por el estado regularizado de arriba.
 
 ## Fase 8C-R3 — permiso de historial de movimientos, validación pendiente
 

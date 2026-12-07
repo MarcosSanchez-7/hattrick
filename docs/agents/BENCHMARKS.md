@@ -2,6 +2,24 @@
 
 No verificadas independientemente en esta integración documental (son resultados de fases anteriores, citados tal cual se reportaron entonces). No sumar porcentajes entre fases ni extrapolar a factura de hosting.
 
+## Observaciones posteriores al despliegue — reportadas por el propietario (2026-12-06)
+
+No son una comparación A/B ni una factura definitiva: los períodos, el tráfico, la caché y las ventanas de medición no se normalizaron. Por eso no permiten atribuir porcentajes exactos de ahorro a CP21 ni a una sola medida.
+
+| Plataforma | Métrica reportada | Valor |
+|---|---|---:|
+| Vercel | Fast Origin Transfer | 928 MB |
+| Vercel | Fast Data Transfer | 323 MB |
+| Vercel | ISR Writes / Reads | 20,7 K / 23,04 K |
+| Vercel | Fluid CPU / invocaciones | 32 min / 33,82 K |
+| Vercel | Cargos individuales mostrados | ~USD 0,71 en conjunto |
+| Supabase | Cached Egress | 7,553 GB de 5 GB |
+| Supabase | Uncached Egress | 2,28 GB de 5 GB |
+| Supabase | Logs | 0,936 GB de 1 GB |
+| Supabase | Storage / Database | ~313 MB / ~34 MB |
+
+La Fase 11 aporta una hipótesis arquitectónica relevante para investigar el Cached Egress: la migración histórica de referencias a Supabase Storage. No demuestra causalidad ni cuantifica por sí sola la porción de egress atribuible a esas imágenes. El inventario y la reconciliación están resumidos en `HANDOFF.md`; los artefactos contienen datos productivos y permanecen fuera del repositorio.
+
 - **RSC (fases tempranas):** hasta ~85% menos en determinadas rutas; el layout eliminó 26 llamadas `.from` repartidas en páginas que antes las pedían por separado.
 - **ISR:** TTL anterior 60s; reducción teórica de regeneraciones 80–99.93% con los TTL nuevos (900/300/3600/86400s según ruta) — no es un ahorro facturable medido, es la reducción de la *frecuencia máxima* de regeneración.
 - **Sitemap:** 8→4 consultas HTTP reales por regeneración; 0 en HIT. 34–83ms→5–11ms de latencia local en HIT. Categorías se seguían pidiendo duplicadas en la versión anterior; `lastModified` real solo en productos (vía `updated_at`).

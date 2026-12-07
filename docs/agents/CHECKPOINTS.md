@@ -22,9 +22,12 @@
 | 18 | `10fd04c` | perf(data): separate public product hydration from admin data |
 | 19 | `5a5b346` | perf(data): optimize public catalog listings and hydration |
 | 20 | `804a11c` | docs(perf): consolidate cumulative benchmark findings |
+| 21 | `f03d3a8` | feat(security): enforce granular admin authorization and sensitive data boundaries |
 
 Hash completo del checkpoint 19 (base real de 7C): `5a5b346b52a8c900581a6c76949573be9628f295`. Hash completo del checkpoint 20: `804a11c018ed57dfca806afade75bd29aaf29fc9`.
 
-Todos los hashes de esta tabla fueron verificados contra `git log --oneline`. Ninguno fue inventado ni asumido. El checkpoint 19 es la base real de 7C; el checkpoint 20 cerró sus correcciones documentales. 7B.6 sigue diferida. La Fase 8C-R4 (revisión final de solo lectura) resultó favorable y el propietario autorizó la consolidación del checkpoint 21 sobre esta base; su fila con hash real se agrega a esta tabla en la actualización posterior al commit, conforme a la convención de abajo — no se inventa aquí.
+Hash completo del checkpoint 21: `f03d3a803fbe5563d2be5862aa751683a07059e7`.
+
+Todos los hashes de esta tabla fueron verificados contra `git log --oneline`. Ninguno fue inventado ni asumido. El checkpoint 19 es la base real de 7C; el checkpoint 20 cerró sus correcciones documentales y el checkpoint 21 consolidó la Fase 8. Las Fases 9–11 incluyen decisiones y operaciones externas registradas en `HANDOFF.md`, pero no son checkpoints Git adicionales. La regularización documental de 11C-DOC queda pendiente de auditoría independiente y autorización explícita antes de crear cualquier checkpoint nuevo.
 
 Al cerrar un commit nuevo autorizado, el escritor del turno agrega su fila aquí con hash real (nunca inventado), mensaje exacto, alcance, pruebas ejecutadas y limitaciones — antes de ceder el turno en `HANDOFF.md`.
