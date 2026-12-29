@@ -40,7 +40,7 @@ function buildAdminCsp(nonce: string): string {
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self'",
     "img-src 'self' data: https:",
-    "connect-src 'self' https://nominatim.openstreetmap.org https://*.public.blob.vercel-storage.com https://vercel.com",
+    "connect-src 'self' https://nominatim.openstreetmap.org https://*.public.blob.vercel-storage.com https://vercel.com https://*.r2.cloudflarestorage.com",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

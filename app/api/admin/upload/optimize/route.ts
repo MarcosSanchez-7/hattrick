@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { del, put } from "@vercel/blob";
+import { DeleteObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { randomUUID } from "crypto";
 import sharp from "sharp";
 import convertHeic from "heic-convert";
-import { OWN_BLOB_HOST } from "@/lib/image";
+import { getR2Client, R2_BUCKET, r2PublicUrl } from "@/lib/r2";
+import { OWN_R2_HOST } from "@/lib/image";
 import { requireAdminPermission } from "@/lib/admin-authorize";
 
 const MAX_BYTES = 25 * 1024 * 1024;
@@ -37,6 +38,27 @@ function sanitizeFolder(value: unknown): string | null {
   return clean || null;
 }
 
+function keyFromRawUrl(rawUrl: string): string {
+  return decodeURIComponent(new URL(rawUrl).pathname.replace(/^\//, ""));
+}
+
+async function deleteRawObject(rawUrl: string): Promise<void> {
+  await getR2Client().send(
+    new DeleteObjectCommand({ Bucket: R2_BUCKET, Key: keyFromRawUrl(rawUrl) }),
+  );
+}
+
+async function uploadObject(
+  key: string,
+  body: Buffer,
+  contentType: string,
+): Promise<{ url: string }> {
+  await getR2Client().send(
+    new PutObjectCommand({ Bucket: R2_BUCKET, Key: key, Body: body, ContentType: contentType }),
+  );
+  return { url: r2PublicUrl(key) };
+}
+
 export async function POST(request: NextRequest) {
   const check = await requireAdminPermission("uploads.write");
   if ("error" in check) return check.error;
@@ -52,7 +74,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Solicitud inválida." }, { status: 400 });
   }
 
-  if (!rawUrl || !OWN_BLOB_HOST.test(rawUrl)) {
+  if (!rawUrl || !OWN_R2_HOST.test(rawUrl)) {
     return NextResponse.json({ error: "URL de imagen inválida." }, { status: 400 });
   }
 
@@ -70,7 +92,7 @@ export async function POST(request: NextRequest) {
     const input = Buffer.from(await sourceRes.arrayBuffer());
 
     if (input.byteLength > MAX_BYTES) {
-      await del(rawUrl);
+      await deleteRawObject(rawUrl);
       return NextResponse.json(
         { error: "La imagen supera el tamaño máximo de 25 MB." },
         { status: 400 },
@@ -86,7 +108,7 @@ export async function POST(request: NextRequest) {
           await convertHeic({ buffer: working, format: "JPEG", quality: 0.92 }),
         );
       } catch {
-        await del(rawUrl);
+        await deleteRawObject(rawUrl);
         return NextResponse.json(
           {
             error:
@@ -142,7 +164,7 @@ export async function POST(request: NextRequest) {
       // con un tamaño enorme no sea costoso de decodificar en el navegador.
       const { width, height } = await sharp(working, { animated: true }).metadata();
       if ((width ?? 0) > 3000 || (height ?? 0) > 3000) {
-        await del(rawUrl);
+        await deleteRawObject(rawUrl);
         return NextResponse.json(
           { error: "El GIF supera el tamaño máximo de 3000×3000 px." },
           { status: 400 },
@@ -166,7 +188,7 @@ export async function POST(request: NextRequest) {
         .webp({ quality: 82, effort: 4 })
         .toBuffer();
     } else {
-      await del(rawUrl);
+      await deleteRawObject(rawUrl);
       return NextResponse.json(
         { error: "Formato no admitido. Usa PNG, JPG, WEBP, GIF o HEIC." },
         { status: 400 },
@@ -179,50 +201,28 @@ export async function POST(request: NextRequest) {
     // extensión, así que el nombre base tiene que coincidir exacto entre todas.
     const id = randomUUID();
     const uploads: Promise<{ url: string }>[] = [
-      put(`${folderPath}/${id}${outputExt}`, payload, {
-        access: "public",
-        contentType: outputContentType,
-        addRandomSuffix: false,
-      }),
+      uploadObject(`${folderPath}/${id}${outputExt}`, payload, outputContentType),
     ];
     if (cardPayload) {
-      uploads.push(
-        put(`${folderPath}/${id}-card.webp`, cardPayload, {
-          access: "public",
-          contentType: "image/webp",
-          addRandomSuffix: false,
-        }),
-      );
+      uploads.push(uploadObject(`${folderPath}/${id}-card.webp`, cardPayload, "image/webp"));
     }
     if (thumbPayload) {
-      uploads.push(
-        put(`${folderPath}/${id}-thumb.webp`, thumbPayload, {
-          access: "public",
-          contentType: "image/webp",
-          addRandomSuffix: false,
-        }),
-      );
+      uploads.push(uploadObject(`${folderPath}/${id}-thumb.webp`, thumbPayload, "image/webp"));
     }
     if (detailPayload) {
-      uploads.push(
-        put(`${folderPath}/${id}-detail.webp`, detailPayload, {
-          access: "public",
-          contentType: "image/webp",
-          addRandomSuffix: false,
-        }),
-      );
+      uploads.push(uploadObject(`${folderPath}/${id}-detail.webp`, detailPayload, "image/webp"));
     }
-    const [finalBlob] = await Promise.all(uploads);
+    const [finalObject] = await Promise.all(uploads);
 
     // Fallo al limpiar el raw no debe tirar abajo una subida que ya
-    // terminó bien (el blob final ya está arriba) — antes esto caía al
-    // catch general, devolvía 500, y el blob final quedaba huérfano sin
+    // terminó bien (el objeto final ya está arriba) — antes esto caía al
+    // catch general, devolvía 500, y el objeto final quedaba huérfano sin
     // que el cliente nunca recibiera su URL.
-    await del(rawUrl).catch(() => {});
+    await deleteRawObject(rawUrl).catch(() => {});
 
     return NextResponse.json(
       {
-        url: finalBlob.url,
+        url: finalObject.url,
         format: outputExt.slice(1),
         optimized: outputExt === ".webp",
         originalBytes: input.byteLength,
@@ -231,7 +231,7 @@ export async function POST(request: NextRequest) {
       { status: 201 },
     );
   } catch (err) {
-    if (rawUrl) await del(rawUrl).catch(() => {});
+    if (rawUrl) await deleteRawObject(rawUrl).catch(() => {});
     console.error("Error procesando imagen subida:", err);
     return NextResponse.json(
       { error: "No se pudo procesar la imagen." },

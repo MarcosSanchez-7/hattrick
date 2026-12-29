@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { upload } from "@vercel/blob/client";
 import { imageVariant } from "@/lib/image";
 import { IconArrow, IconClose, IconPlus, IconUpload } from "@/components/ui/Icons";
 
@@ -16,25 +15,32 @@ type Props = {
 };
 
 /**
- * Sube el archivo original directo desde el navegador a Vercel Blob (sin
- * pasar por nuestro servidor, para no chocar con el límite de tamaño de
- * las funciones serverless) y luego pide al servidor que lo procese
- * (convertir HEIC, redimensionar, comprimir) a partir de esa URL.
+ * Pide al servidor una URL firmada de Cloudflare R2, sube el archivo
+ * original directo a esa URL desde el navegador (sin pasar por nuestro
+ * servidor, para no chocar con el límite de tamaño de las funciones
+ * serverless) y luego pide al servidor que lo procese (convertir HEIC,
+ * redimensionar, comprimir) a partir de esa URL.
  */
 async function uploadFile(file: File, folder?: string): Promise<string> {
-  // Prefijo "raw/" a propósito: si esto queda huérfano (el usuario cierra
-  // la pestaña, o falla la red, entre este PUT y la llamada a /optimize de
-  // abajo), queda identificable y barrible por prefijo desde el dashboard
-  // de Blob en vez de mezclado con el resto de los archivos.
-  const rawBlob = await upload(`raw/${file.name}`, file, {
-    access: "public",
-    handleUploadUrl: "/api/admin/upload",
+  const presignRes = await fetch("/api/admin/upload", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ contentType: file.type }),
   });
+  const presignData = await presignRes.json();
+  if (!presignRes.ok) throw new Error(presignData.error ?? "No se pudo iniciar la subida.");
+
+  const putRes = await fetch(presignData.uploadUrl, {
+    method: "PUT",
+    headers: { "Content-Type": file.type },
+    body: file,
+  });
+  if (!putRes.ok) throw new Error("No se pudo subir el archivo original.");
 
   const res = await fetch("/api/admin/upload/optimize", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ url: rawBlob.url, folder }),
+    body: JSON.stringify({ url: presignData.publicUrl, folder }),
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error ?? "No se pudo procesar la imagen.");

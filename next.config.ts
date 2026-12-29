@@ -57,6 +57,12 @@ import type { NextConfig } from "next";
  * CSP y el uploader se queda "subiendo" para siempre sin mostrar error (el
  * fetch nunca sale, pero nada en el código distingue ese rechazo de una
  * subida lenta).
+ *
+ * Migración a Cloudflare R2 (Vercel Blob quedó bloqueado por exceder su
+ * cuota gratuita): ImageUploader ahora sube el original directo a R2 vía una
+ * URL firmada (PUT a https://{accountId}.r2.cloudflarestorage.com), de ahí
+ * el host *.r2.cloudflarestorage.com agregado abajo. Los hosts de Blob se
+ * dejan igual mientras existan imágenes viejas sin migrar (ver lib/image.ts).
  */
 const isDev = process.env.NODE_ENV === "development";
 
@@ -69,7 +75,7 @@ const CSP = [
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data: https:",
-  "connect-src 'self' https://nominatim.openstreetmap.org https://*.public.blob.vercel-storage.com https://vercel.com https://www.facebook.com https://connect.facebook.net",
+  "connect-src 'self' https://nominatim.openstreetmap.org https://*.public.blob.vercel-storage.com https://vercel.com https://*.r2.cloudflarestorage.com https://www.facebook.com https://connect.facebook.net",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
