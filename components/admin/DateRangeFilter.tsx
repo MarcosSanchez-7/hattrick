@@ -13,6 +13,12 @@ type Props = {
   defaultTo: string;
   resetHref: string;
   resetLabel: string;
+  /** Campos de filtro extra (ej. canal/pago/entrega en Ventas) -- se
+   * renderizan DENTRO del mismo <form method="get">, así se envían con el
+   * mismo submit de "Filtrar" sin que este componente necesite saber nada
+   * de ellos. Server Components pueden pasar <select name="..."> planos acá
+   * (el envío es un GET nativo del navegador, no depende de onChange). */
+  children?: React.ReactNode;
 };
 
 /**
@@ -29,6 +35,7 @@ export function DateRangeFilter({
   defaultTo,
   resetHref,
   resetLabel,
+  children,
 }: Props) {
   const router = useRouter();
   const pathname = usePathname();
@@ -94,6 +101,7 @@ export function DateRangeFilter({
             onChange={(e) => setTo(e.target.value)}
           />
         </div>
+        {children}
         <button type="submit" className="btn btn--ghost btn--sm">
           Filtrar
         </button>

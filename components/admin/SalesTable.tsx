@@ -13,12 +13,28 @@ import {
   type DeliveryStatus,
   type PaymentStatus,
   type Sale,
+  type SaleChannel,
 } from "@/lib/catalog";
 import { readableTextColor } from "@/lib/color";
 import { formatPrice } from "@/lib/format";
 import { imageVariant } from "@/lib/image";
 import type { SaleStatusColors } from "@/lib/settings";
-import { IconChevron, IconDocument, IconTrash } from "@/components/ui/Icons";
+import { Pagination } from "@/components/admin/Pagination";
+import { RowActionsMenu, type RowAction } from "@/components/admin/RowActionsMenu";
+import {
+  IconBag,
+  IconBox,
+  IconCalendar,
+  IconCheck,
+  IconChevron,
+  IconDocument,
+  IconGlobe,
+  IconHourglass,
+  IconInstagram,
+  IconWallet,
+  IconWhatsapp,
+  type IconProps,
+} from "@/components/ui/Icons";
 import { PARAGUAY_TZ } from "@/lib/timezone";
 
 const channelLabel = (value: string) =>
@@ -26,6 +42,26 @@ const channelLabel = (value: string) =>
 
 const shippingMethodLabel = (value: string) =>
   SHIPPING_METHODS.find((m) => m.value === value)?.label ?? value;
+
+const CHANNEL_ICONS: Record<SaleChannel, (props: IconProps) => React.ReactElement> = {
+  store: IconBag,
+  whatsapp: IconWhatsapp,
+  instagram: IconInstagram,
+  web: IconGlobe,
+};
+
+const PAYMENT_ICONS: Record<PaymentStatus, (props: IconProps) => React.ReactElement> = {
+  pagado: IconCheck,
+  pendiente: IconHourglass,
+  senado: IconWallet,
+};
+
+const DELIVERY_ICONS: Record<DeliveryStatus, (props: IconProps) => React.ReactElement> = {
+  entregado: IconCheck,
+  pendiente: IconHourglass,
+  preparando: IconBox,
+  agendado: IconCalendar,
+};
 
 async function patchSale(saleId: string, body: Record<string, unknown>) {
   const res = await fetch(`/api/admin/sales/${saleId}`, {
@@ -41,7 +77,9 @@ async function patchSale(saleId: string, body: Record<string, unknown>) {
 
 /** Pastilla de estado de pago (color elegible en Generales -> Colores de
  * estados de venta) + monto señado editable, que solo tiene sentido cuando
- * el pago está "señado" -- ese número varía por venta, no hay un default. */
+ * el pago está "señado" -- ese número varía por venta, no hay un default.
+ * El ícono delante del <select> es puramente visual (PAYMENT_ICONS) -- el
+ * control real sigue siendo el <select> nativo, nunca se reemplazó. */
 function SalePaymentStatusSelect({
   saleId,
   paymentStatus,
@@ -58,6 +96,7 @@ function SalePaymentStatusSelect({
   const [pending, setPending] = useState(false);
   const [amountOpen, setAmountOpen] = useState(false);
   const [amountDraft, setAmountDraft] = useState(depositAmount != null ? String(depositAmount) : "");
+  const Icon = PAYMENT_ICONS[paymentStatus];
 
   const handleStatusChange = async (next: PaymentStatus) => {
     setPending(true);
@@ -94,23 +133,28 @@ function SalePaymentStatusSelect({
 
   return (
     <div>
-      <select
-        className="admin-status-select"
+      <span
+        className="admin-status-pill"
         style={{
           background: colors[paymentStatus],
           color: readableTextColor(colors[paymentStatus]),
         }}
-        value={paymentStatus}
-        disabled={pending}
-        onChange={(e) => handleStatusChange(e.target.value as PaymentStatus)}
-        aria-label="Estado de pago"
       >
-        {PAYMENT_STATUSES.map((s) => (
-          <option key={s.value} value={s.value}>
-            {s.label}
-          </option>
-        ))}
-      </select>
+        <Icon className="icon--sm" />
+        <select
+          className="admin-status-select"
+          value={paymentStatus}
+          disabled={pending}
+          onChange={(e) => handleStatusChange(e.target.value as PaymentStatus)}
+          aria-label="Estado de pago"
+        >
+          {PAYMENT_STATUSES.map((s) => (
+            <option key={s.value} value={s.value}>
+              {s.label}
+            </option>
+          ))}
+        </select>
+      </span>
       {paymentStatus === "senado" ? (
         amountOpen ? (
           <input
@@ -158,6 +202,7 @@ function SaleDeliveryStatusSelect({
   onChanged: () => void;
 }) {
   const [pending, setPending] = useState(false);
+  const Icon = DELIVERY_ICONS[deliveryStatus];
 
   const handleChange = async (next: DeliveryStatus) => {
     setPending(true);
@@ -172,47 +217,64 @@ function SaleDeliveryStatusSelect({
   };
 
   return (
-    <select
-      className="admin-status-select"
+    <span
+      className="admin-status-pill"
       style={{
         background: colors[deliveryStatus],
         color: readableTextColor(colors[deliveryStatus]),
       }}
-      value={deliveryStatus}
-      disabled={pending}
-      onChange={(e) => handleChange(e.target.value as DeliveryStatus)}
-      aria-label="Estado de entrega"
     >
-      {DELIVERY_STATUSES.map((s) => (
-        <option key={s.value} value={s.value}>
-          {s.label}
-        </option>
-      ))}
-    </select>
+      <Icon className="icon--sm" />
+      <select
+        className="admin-status-select"
+        value={deliveryStatus}
+        disabled={pending}
+        onChange={(e) => handleChange(e.target.value as DeliveryStatus)}
+        aria-label="Estado de entrega"
+      >
+        {DELIVERY_STATUSES.map((s) => (
+          <option key={s.value} value={s.value}>
+            {s.label}
+          </option>
+        ))}
+      </select>
+    </span>
   );
 }
 
-const dateTimeFormatter = new Intl.DateTimeFormat("es-PY", {
+const dateFormatter = new Intl.DateTimeFormat("es-PY", {
   timeZone: PARAGUAY_TZ,
   day: "2-digit",
   month: "2-digit",
+});
+
+const timeFormatter = new Intl.DateTimeFormat("es-PY", {
+  timeZone: PARAGUAY_TZ,
   hour: "2-digit",
   minute: "2-digit",
 });
 
+const PAGE_SIZE_DEFAULT = 10;
+
 export function SalesTable({
   sales,
+  totalSalesInRange,
   statusColors,
 }: {
+  /** Ya filtrada por canal/pago/entrega (ver page.tsx) -- esta tabla solo
+   * pagina y muestra, no vuelve a filtrar por su cuenta. */
   sales: Sale[];
+  /** Cantidad total de ventas del rango de fechas ANTES de canal/pago/
+   * entrega -- distingue "no hay ventas en este rango" de "ninguna coincide
+   * con los filtros elegidos" en el estado vacío. */
+  totalSalesInRange: number;
   statusColors: SaleStatusColors;
 }) {
   const router = useRouter();
   const [pendingId, setPendingId] = useState<string | null>(null);
-  const [channelFilter, setChannelFilter] = useState("");
-  const [paymentFilter, setPaymentFilter] = useState("");
-  const [deliveryFilter, setDeliveryFilter] = useState("");
   const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set());
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(PAGE_SIZE_DEFAULT);
 
   const toggleExpanded = (itemId: number) => {
     setExpandedIds((prev) => {
@@ -223,24 +285,19 @@ export function SalesTable({
     });
   };
 
-  const filteredSales = useMemo(
-    () =>
-      sales.filter(
-        (s) =>
-          (!channelFilter || s.channel === channelFilter) &&
-          (!paymentFilter || s.paymentStatus === paymentFilter) &&
-          (!deliveryFilter || s.deliveryStatus === deliveryFilter),
-      ),
-    [sales, channelFilter, paymentFilter, deliveryFilter],
+  // Los totales (y la paginación) se calculan siempre sobre TODAS las filas
+  // ya filtradas, nunca sobre la página visible -- ver nota en Pagination.tsx.
+  const rows = useMemo(
+    () => sales.flatMap((sale) => sale.items.map((item) => ({ sale, item }))),
+    [sales],
   );
 
-  const rows = filteredSales.flatMap((sale) =>
-    sale.items.map((item) => ({ sale, item })),
+  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pageRows = useMemo(
+    () => rows.slice((safePage - 1) * pageSize, safePage * pageSize),
+    [rows, safePage, pageSize],
   );
-
-  const totalVenta = rows.reduce((acc, r) => acc + lineTotal(r.item), 0);
-  const totalGanancia = rows.reduce((acc, r) => acc + lineProfit(r.item), 0);
-  const totalUnidades = rows.reduce((acc, r) => acc + r.item.quantity, 0);
 
   const handleDelete = async (sale: Sale) => {
     const aviso =
@@ -265,232 +322,213 @@ export function SalesTable({
 
   return (
     <div className="admin-card">
-      <div className="admin-card__head">
-        <p className="h3" style={{ fontSize: "0.9375rem" }}>
-          {filteredSales.length} venta{filteredSales.length !== 1 ? "s" : ""} ·{" "}
-          {totalUnidades} artículo{totalUnidades !== 1 ? "s" : ""}
-        </p>
-        <select
-          className="select"
-          value={channelFilter}
-          onChange={(e) => setChannelFilter(e.target.value)}
-          aria-label="Filtrar por canal"
-        >
-          <option value="">Todos los canales</option>
-          {SALE_CHANNELS.map((c) => (
-            <option key={c.value} value={c.value}>
-              {c.label}
-            </option>
-          ))}
-        </select>
-        <select
-          className="select"
-          value={paymentFilter}
-          onChange={(e) => setPaymentFilter(e.target.value)}
-          aria-label="Filtrar por estado de pago"
-        >
-          <option value="">Todos los pagos</option>
-          {PAYMENT_STATUSES.map((s) => (
-            <option key={s.value} value={s.value}>
-              {s.label}
-            </option>
-          ))}
-        </select>
-        <select
-          className="select"
-          value={deliveryFilter}
-          onChange={(e) => setDeliveryFilter(e.target.value)}
-          aria-label="Filtrar por estado de entrega"
-        >
-          <option value="">Todas las entregas</option>
-          {DELIVERY_STATUSES.map((s) => (
-            <option key={s.value} value={s.value}>
-              {s.label}
-            </option>
-          ))}
-        </select>
-        <p className="h3" style={{ fontSize: "0.9375rem" }}>
-          Total {formatPrice(totalVenta)} · Ganancia {formatPrice(totalGanancia)}
-        </p>
-      </div>
-
-      {sales.length === 0 ? (
-        <div className="admin-empty">
-          No hay ventas registradas en este rango de fechas.
-        </div>
+      {totalSalesInRange === 0 ? (
+        <div className="admin-empty">No hay ventas registradas en este rango de fechas.</div>
       ) : rows.length === 0 ? (
         <div className="admin-empty">Ninguna venta coincide con los filtros elegidos.</div>
       ) : (
-        <div className="admin-table-wrap">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>Artículo</th>
-                <th>Fecha</th>
-                <th>Cant.</th>
-                <th>Precio compra</th>
-                <th>Precio venta</th>
-                <th>Ganancia</th>
-                <th>Canal</th>
-                <th>Pago</th>
-                <th>Entrega</th>
-                <th>Cliente</th>
-                <th aria-label="Acciones" />
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(({ sale, item }) => {
-                const deliveryBits = [
-                  sale.customerPhone,
-                  sale.destinationCity,
-                  sale.shippingMethod === "otro" && sale.shippingMethodDetail
-                    ? sale.shippingMethodDetail
-                    : sale.shippingMethod
-                      ? shippingMethodLabel(sale.shippingMethod)
-                      : null,
-                ].filter(Boolean);
-                const isExpanded = expandedIds.has(item.id);
-                return (
-                <Fragment key={item.id}>
+        <>
+          <div className="admin-table-wrap">
+            <table className="admin-table admin-table--sales">
+              <thead>
                 <tr>
-                  <td>
-                    <div className="row gap-2" style={{ alignItems: "center" }}>
-                      <button
-                        type="button"
-                        className="admin-table__expand-btn"
-                        data-open={isExpanded ? "true" : "false"}
-                        onClick={() => toggleExpanded(item.id)}
-                        aria-label={isExpanded ? "Ocultar detalles" : "Ver detalles"}
-                        aria-expanded={isExpanded}
-                      >
-                        <IconChevron className="icon--sm" />
-                      </button>
-                      {item.imageUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={imageVariant(item.imageUrl, "thumb")}
-                          alt={item.name}
-                          loading="lazy"
-                          style={{
-                            width: 36,
-                            height: 44,
-                            objectFit: "cover",
-                            flexShrink: 0,
-                            border: "1px solid var(--line)",
-                          }}
-                        />
-                      ) : null}
-                      <div>
-                        <div style={{ fontWeight: 600 }}>{item.name}</div>
-                        <div className="meta">
-                          Talla {item.size}
-                          {item.note ? ` · ${item.note}` : ""}
-                        </div>
-                      </div>
-                      {sale.customerNote ? (
-                        <span
-                          className="admin-table__note-flag"
-                          title={`Nota: ${sale.customerNote}`}
-                        >
-                          <IconDocument className="icon--sm" />
-                        </span>
-                      ) : null}
-                    </div>
-                  </td>
-                  <td className="meta" data-label="Fecha">
-                    {dateTimeFormatter.format(new Date(sale.soldAt))}
-                  </td>
-                  <td data-label="Cant.">{item.quantity}</td>
-                  <td data-label="Precio compra">{formatPrice(item.costPrice)}</td>
-                  <td data-label="Precio venta">{formatPrice(item.unitPrice)}</td>
-                  <td data-label="Ganancia">{formatPrice(lineProfit(item))}</td>
-                  <td data-label="Canal">
-                    <span className="meta">{channelLabel(sale.channel)}</span>
-                  </td>
-                  <td data-label="Pago">
-                    <SalePaymentStatusSelect
-                      saleId={sale.id}
-                      paymentStatus={sale.paymentStatus}
-                      depositAmount={sale.depositAmount}
-                      colors={statusColors.payment}
-                      onChanged={() => router.refresh()}
-                    />
-                  </td>
-                  <td data-label="Entrega">
-                    <SaleDeliveryStatusSelect
-                      saleId={sale.id}
-                      deliveryStatus={sale.deliveryStatus}
-                      colors={statusColors.delivery}
-                      onChanged={() => router.refresh()}
-                    />
-                  </td>
-                  <td data-label="Cliente">
-                    {sale.customerName || deliveryBits.length > 0 ? (
-                      <>
-                        {sale.customerName ? (
-                          sale.customerId ? (
-                            <Link
-                              href={`/gestion-ssjblue/clientes/${sale.customerId}`}
-                              className="link-underline"
-                            >
-                              {sale.customerName}
-                            </Link>
-                          ) : (
-                            <div>{sale.customerName}</div>
-                          )
-                        ) : null}
-                        {deliveryBits.length > 0 ? (
-                          <div className="meta">{deliveryBits.join(" · ")}</div>
-                        ) : null}
-                      </>
-                    ) : (
-                      <span className="meta">—</span>
-                    )}
-                  </td>
-                  <td>
-                    <div className="admin-row-actions">
-                      <Link
-                        href={`/gestion-ssjblue/ventas/${sale.id}`}
-                        className="btn btn--ghost btn--sm"
-                        style={{ height: 32, paddingInline: 12 }}
-                      >
-                        Editar
-                      </Link>
-                      <button
-                        type="button"
-                        className="admin-icon-btn admin-icon-btn--danger"
-                        aria-label="Eliminar venta"
-                        title="Eliminar venta"
-                        disabled={pendingId === sale.id}
-                        onClick={() => handleDelete(sale)}
-                      >
-                        <IconTrash className="icon--sm" />
-                      </button>
-                    </div>
-                  </td>
+                  <th>Artículo</th>
+                  <th>Fecha</th>
+                  <th>Cant.</th>
+                  <th>Precio compra</th>
+                  <th>Precio venta</th>
+                  <th>Ganancia</th>
+                  <th>Canal</th>
+                  <th>Pago</th>
+                  <th>Entrega</th>
+                  <th>Cliente</th>
+                  <th aria-label="Acciones" />
                 </tr>
-                {isExpanded ? (
-                  <tr>
-                    <td colSpan={11} className="admin-table__expand-panel">
-                      <div className="row gap-4" style={{ flexWrap: "wrap" }}>
-                        <div>
-                          <span className="label">Vendedor</span>
-                          <p className="meta">{sale.staffName || "—"}</p>
-                        </div>
-                        <div>
-                          <span className="label">Nota</span>
-                          <p className="meta">{sale.customerNote || "—"}</p>
-                        </div>
-                      </div>
-                    </td>
-                  </tr>
-                ) : null}
-                </Fragment>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {pageRows.map(({ sale, item }) => {
+                  const deliveryBits = [
+                    sale.customerPhone,
+                    sale.destinationCity,
+                    sale.shippingMethod === "otro" && sale.shippingMethodDetail
+                      ? sale.shippingMethodDetail
+                      : sale.shippingMethod
+                        ? shippingMethodLabel(sale.shippingMethod)
+                        : null,
+                  ].filter(Boolean);
+                  const isExpanded = expandedIds.has(item.id);
+                  const profit = lineProfit(item);
+                  const ChannelIcon = CHANNEL_ICONS[sale.channel];
+
+                  const rowActions: RowAction[] = [
+                    {
+                      kind: "link",
+                      key: "edit",
+                      label: "Editar venta",
+                      href: `/gestion-ssjblue/ventas/${sale.id}`,
+                    },
+                    {
+                      kind: "button",
+                      key: "delete",
+                      label: "Eliminar venta",
+                      destructive: true,
+                      disabled: pendingId === sale.id,
+                      onClick: () => handleDelete(sale),
+                    },
+                  ];
+
+                  return (
+                    <Fragment key={item.id}>
+                      <tr>
+                        <td>
+                          <div className="row gap-2" style={{ alignItems: "center" }}>
+                            <button
+                              type="button"
+                              className="admin-table__expand-btn"
+                              data-open={isExpanded ? "true" : "false"}
+                              onClick={() => toggleExpanded(item.id)}
+                              aria-label={isExpanded ? "Ocultar detalles" : "Ver detalles"}
+                              aria-expanded={isExpanded}
+                            >
+                              <IconChevron className="icon--sm" />
+                            </button>
+                            <div className="admin-table__thumb">
+                              {item.imageUrl ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                  src={imageVariant(item.imageUrl, "thumb")}
+                                  alt={item.name}
+                                  loading="lazy"
+                                />
+                              ) : (
+                                <IconBox className="icon--sm" aria-hidden="true" />
+                              )}
+                            </div>
+                            <div>
+                              <div style={{ fontWeight: 600 }}>{item.name}</div>
+                              <div className="meta">
+                                Talla {item.size}
+                                {item.note ? ` · ${item.note}` : ""}
+                              </div>
+                            </div>
+                            {sale.customerNote ? (
+                              <span
+                                className="admin-table__note-flag"
+                                title={`Nota: ${sale.customerNote}`}
+                              >
+                                <IconDocument className="icon--sm" />
+                              </span>
+                            ) : null}
+                          </div>
+                        </td>
+                        <td className="meta" data-label="Fecha">
+                          <div className="admin-table__date">
+                            <span>{dateFormatter.format(new Date(sale.soldAt))}</span>
+                            <span className="admin-table__time">
+                              {timeFormatter.format(new Date(sale.soldAt))}
+                            </span>
+                          </div>
+                        </td>
+                        <td data-label="Cant.">{item.quantity}</td>
+                        <td data-label="Precio compra" className="admin-table__num">
+                          {formatPrice(item.costPrice)}
+                        </td>
+                        <td data-label="Precio venta" className="admin-table__num">
+                          {formatPrice(item.unitPrice)}
+                        </td>
+                        <td
+                          data-label="Ganancia"
+                          className="admin-table__num"
+                          style={{ color: profit < 0 ? "var(--sale)" : "var(--success)" }}
+                        >
+                          {formatPrice(profit)}
+                        </td>
+                        <td data-label="Canal">
+                          <span className="admin-table__channel">
+                            <ChannelIcon className="icon--sm" />
+                            {channelLabel(sale.channel)}
+                          </span>
+                        </td>
+                        <td data-label="Pago">
+                          <SalePaymentStatusSelect
+                            saleId={sale.id}
+                            paymentStatus={sale.paymentStatus}
+                            depositAmount={sale.depositAmount}
+                            colors={statusColors.payment}
+                            onChanged={() => router.refresh()}
+                          />
+                        </td>
+                        <td data-label="Entrega">
+                          <SaleDeliveryStatusSelect
+                            saleId={sale.id}
+                            deliveryStatus={sale.deliveryStatus}
+                            colors={statusColors.delivery}
+                            onChanged={() => router.refresh()}
+                          />
+                        </td>
+                        <td data-label="Cliente">
+                          {sale.customerName || deliveryBits.length > 0 ? (
+                            <>
+                              {sale.customerName ? (
+                                sale.customerId ? (
+                                  <Link
+                                    href={`/gestion-ssjblue/clientes/${sale.customerId}`}
+                                    className="link-underline"
+                                  >
+                                    {sale.customerName}
+                                  </Link>
+                                ) : (
+                                  <div>{sale.customerName}</div>
+                                )
+                              ) : null}
+                              {deliveryBits.length > 0 ? (
+                                <div className="meta">{deliveryBits.join(" · ")}</div>
+                              ) : null}
+                            </>
+                          ) : (
+                            <span className="meta">—</span>
+                          )}
+                        </td>
+                        <td>
+                          <div className="admin-row-actions">
+                            <RowActionsMenu actions={rowActions} label="Acciones de la venta" />
+                          </div>
+                        </td>
+                      </tr>
+                      {isExpanded ? (
+                        <tr>
+                          <td colSpan={11} className="admin-table__expand-panel">
+                            <div className="row gap-4" style={{ flexWrap: "wrap" }}>
+                              <div>
+                                <span className="label">Vendedor</span>
+                                <p className="meta">{sale.staffName || "—"}</p>
+                              </div>
+                              <div>
+                                <span className="label">Nota</span>
+                                <p className="meta">{sale.customerNote || "—"}</p>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      ) : null}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          <Pagination
+            page={safePage}
+            pageSize={pageSize}
+            totalItems={rows.length}
+            onPageChange={setPage}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setPage(1);
+            }}
+          />
+        </>
       )}
     </div>
   );

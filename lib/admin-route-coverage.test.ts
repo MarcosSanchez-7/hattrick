@@ -145,6 +145,12 @@ type ExpectedGuard = { kind: "permission"; permission: string } | { kind: "any" 
 function expectedGuard(rel: string, method: string): ExpectedGuard | null {
   if (PUBLIC_EXCEPTIONS[rel]?.methods.has(method)) return null;
   if (rel === "heartbeat/route.ts") return { kind: "any" };
+  // Buscador global del topbar admin (AdminTopbarSearch.tsx) -- cruza
+  // ventas/productos/clientes a la vez, no hay un único permiso de recurso
+  // que lo represente; exige sesión (requireAnyAdmin) y el propio handler
+  // filtra cada grupo por su permiso real (hasPermission por entidad), ver
+  // app/api/admin/search/route.ts.
+  if (rel === "search/route.ts") return { kind: "any" };
   if (rel === "inventory/movements/route.ts" && method === "GET") {
     return { kind: "permission", permission: "inventory.movements.read" };
   }
@@ -233,7 +239,7 @@ test("todo endpoint administrativo exporta un método HTTP con autorización ver
   const files = findRouteFiles(ADMIN_API_DIR);
   // Si esto alguna vez da 0, el glob se rompió -- fallar fuerte en vez de
   // aprobar una prueba que no revisó nada.
-  assert.equal(files.length, 40, `inventario de rutas cambió: se esperaban 40 archivos route.ts, se encontraron ${files.length}`);
+  assert.equal(files.length, 41, `inventario de rutas cambió: se esperaban 41 archivos route.ts, se encontraron ${files.length}`);
 
   const violations: string[] = [];
   let totalMethods = 0;
@@ -281,8 +287,8 @@ test("todo endpoint administrativo exporta un método HTTP con autorización ver
     "la lista de excepciones públicas cambió -- revisar a propósito, no por accidente",
   );
 
-  assert.equal(totalMethods, 76, `inventario de métodos cambió: se esperaban 76, se encontraron ${totalMethods}`);
-  assert.equal(totalMethods - 3, 73, "deben quedar exactamente 73 métodos protegidos y 3 excepciones públicas explícitas");
+  assert.equal(totalMethods, 77, `inventario de métodos cambió: se esperaban 77, se encontraron ${totalMethods}`);
+  assert.equal(totalMethods - 3, 74, "deben quedar exactamente 74 métodos protegidos y 3 excepciones públicas explícitas");
 
   assert.deepStrictEqual(
     violations,

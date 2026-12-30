@@ -92,3 +92,25 @@ export function paraguayDayRangeToUtc(
     to: paraguayCivilToUtcISO(toDateStr, "end"),
   };
 }
+
+/** Período inmediatamente anterior, de la misma cantidad de días, para
+ * comparar KPIs contra "el período anterior" (ej. panel de Ventas). Puro
+ * cálculo de fechas civiles (`fromDateStr`/`toDateStr` ya son fechas civiles
+ * de Paraguay, igual que en paraguayDayRangeToUtc de arriba) -- nunca toca
+ * la base de datos. Ej.: rango de 7 días que termina hoy -> los 7 días
+ * inmediatamente anteriores. */
+export function previousComparablePeriod(
+  fromDateStr: string,
+  toDateStr: string,
+): { from: string; to: string } {
+  const [fy, fm, fd] = fromDateStr.split("-").map(Number);
+  const [ty, tm, td] = toDateStr.split("-").map(Number);
+  const fromUtcMs = Date.UTC(fy, fm - 1, fd);
+  const toUtcMs = Date.UTC(ty, tm - 1, td);
+  const spanDays = Math.round((toUtcMs - fromUtcMs) / 86_400_000) + 1;
+  const fmt = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  return {
+    from: fmt(fromUtcMs - spanDays * 86_400_000),
+    to: fmt(fromUtcMs - 86_400_000),
+  };
+}

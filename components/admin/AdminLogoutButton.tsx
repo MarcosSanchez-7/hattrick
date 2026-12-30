@@ -3,7 +3,11 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-export function AdminLogoutButton() {
+export function AdminLogoutButton({
+  className = "admin-sidebar__logout",
+}: {
+  className?: string;
+}) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
 
@@ -22,7 +26,7 @@ export function AdminLogoutButton() {
       type="button"
       onClick={handleLogout}
       disabled={loading}
-      className="admin-sidebar__logout"
+      className={className}
     >
       {loading ? "Cerrando sesión…" : "Cerrar sesión"}
     </button>

@@ -53,6 +53,22 @@ const VENDEDOR_ITEMS: NavItem[] = [
   { href: "/gestion-ssjblue/inventario", label: "Inventario", icon: IconBox, permission: null },
 ];
 
+/** Única fuente de verdad ruta -> etiqueta, para que el breadcrumb del
+ * topbar (AdminShell.tsx) nunca diverja de lo que el propio menú muestra.
+ * "Panel" (exact) solo matchea la raíz; el resto por prefijo, igual que el
+ * estado activo del link de abajo. */
+export function adminSectionLabel(pathname: string): string {
+  if (pathname === "/gestion-ssjblue") return "Panel";
+  const all = [...ITEMS, ...VENDEDOR_ITEMS];
+  const match = all.find(
+    (item) =>
+      item.href !== "/gestion-ssjblue" &&
+      (pathname.startsWith(item.href) ||
+        (item.activePrefixes?.some((p) => pathname.startsWith(p)) ?? false)),
+  );
+  return match?.label ?? "Panel";
+}
+
 export function AdminNav({ role }: { role: AdminRole }) {
   const pathname = usePathname();
   // "Generales" mezcla configuración (solo superadmin) con catálogo
@@ -74,9 +90,9 @@ export function AdminNav({ role }: { role: AdminRole }) {
           : pathname.startsWith(href) ||
             (activePrefixes?.some((p) => pathname.startsWith(p)) ?? false);
         return (
-          <Link key={href} href={href} data-active={active ? "true" : "false"}>
+          <Link key={href} href={href} data-active={active ? "true" : "false"} title={label}>
             <Icon className="icon--sm" />
-            {label}
+            <span>{label}</span>
           </Link>
         );
       })}

@@ -749,3 +749,31 @@ export const IconPalette = ({ className }: IconProps) => (
     <circle cx="16" cy="10.5" r="1.1" style={{ fill: "currentColor", stroke: "none" }} />
   </svg>
 );
+
+export const IconCalendar = ({ className }: IconProps) => (
+  <svg className={base(className)} viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="3.5" y="5" width="17" height="15.5" rx="1.5" />
+    <path d="M3.5 9.5h17M8 3v3.5M16 3v3.5" />
+  </svg>
+);
+
+export const IconChartBar = ({ className }: IconProps) => (
+  <svg className={base(className)} viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M4 20V11M10 20V6.5M16 20v-7M20 20H4" />
+  </svg>
+);
+
+export const IconDotsVertical = ({ className }: IconProps) => (
+  <svg className={base(className)} viewBox="0 0 24 24" aria-hidden="true" style={{ fill: "currentColor", stroke: "none" }}>
+    <circle cx="12" cy="5.5" r="1.6" />
+    <circle cx="12" cy="12" r="1.6" />
+    <circle cx="12" cy="18.5" r="1.6" />
+  </svg>
+);
+
+export const IconDownload = ({ className }: IconProps) => (
+  <svg className={base(className)} viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 3.5v12M7.5 11.5 12 16l4.5-4.5" />
+    <path d="M4.5 17v2.5a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1V17" />
+  </svg>
+);

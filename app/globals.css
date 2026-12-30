@@ -27,6 +27,17 @@
      -- reservado para el acento del titular del Hero, no para reusar suelto. */
   --gold: #d4af37;
 
+  /* Rediseño del panel admin (Ventas diarias y el layout compartido que la
+     envuelve) -- acento amarillo corporativo PROPIO del admin, deliberadamente
+     separado de --gold de arriba (ese sigue reservado al Hero público, nunca
+     se tocó acá). El resto de la paleta pedida para el admin (negro, fondo,
+     bordes, verde/ámbar/rojo de estado) ya existe arriba casi idéntica
+     (--ink, --surface-soft, --line, --success, --sale) y se reutiliza tal
+     cual en vez de duplicarla. */
+  --admin-accent: #ffd633;
+  --admin-accent-soft: #fff7d6;
+  --admin-accent-ink: #4a3b00;
+
   /* Tipografía — Inter self-hosted vía next/font (ver app/layout.tsx),
      --font-inter lo inyecta el className de <html>. */
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system,
@@ -2848,9 +2859,9 @@ textarea {
 }
 
 .admin-sidebar {
-  width: 240px;
+  width: 230px;
   flex: none;
-  background: var(--surface-inverse);
+  background: var(--ink);
   color: var(--on-inverse);
   display: flex;
   flex-direction: column;
@@ -2859,27 +2870,81 @@ textarea {
   top: 0;
   height: 100vh;
   overflow-y: auto;
+  overflow-x: hidden;
+  transition: width 0.2s var(--ease);
+}
+
+/* Contraído: queda solo la columna de íconos -- .admin-nav a ya centra su
+   ícono (ver más abajo) porque "gap" entre ícono y texto no genera espacio
+   fantasma cuando el texto desaparece (display:none, no opacity:0). */
+.admin-sidebar[data-collapsed='true'] {
+  width: 72px;
+}
+
+.admin-sidebar[data-collapsed='true'] .admin-sidebar__logo-text,
+.admin-sidebar[data-collapsed='true'] .admin-nav a span,
+.admin-sidebar[data-collapsed='true'] .admin-sidebar__foot-label {
+  display: none;
+}
+
+.admin-sidebar[data-collapsed='true'] .admin-sidebar__collapse-btn {
+  transform: rotate(-90deg);
 }
 
 .admin-sidebar__brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
   padding: 0 var(--sp-5) var(--sp-4);
   margin-bottom: var(--sp-3);
   border-bottom: 1px solid rgba(250, 250, 250, 0.14);
 }
 
+.admin-sidebar[data-collapsed='true'] .admin-sidebar__brand {
+  padding-inline: var(--sp-3);
+}
+
 .admin-sidebar__logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
   font-size: 1.0625rem;
   font-weight: 900;
   letter-spacing: -0.02em;
   text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
 }
 
-.admin-sidebar__tag {
-  display: block;
-  margin-top: 4px;
-  font-size: 0.6875rem;
+.admin-sidebar__logo-bolt {
+  flex: none;
+  color: var(--admin-accent);
+  font-size: 1.125rem;
+  font-style: normal;
+}
+
+/* Botón para contraer/expandir el sidebar de escritorio (no confundir con
+   .admin-burger, que es el toggle del drawer de mobile -- se oculta solo
+   ahí porque en mobile el sidebar siempre va a ancho completo). */
+.admin-sidebar__collapse-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
   color: #9a9a9a;
-  letter-spacing: 0.04em;
+  /* IconChevron apunta hacia abajo por defecto -- 90deg lo deja apuntando a
+     la izquierda ("contraer"); el estado contraído lo rota a la derecha
+     ("expandir"), ver [data-collapsed='true'] más abajo. */
+  transform: rotate(90deg);
+  transition: transform 0.2s var(--ease), color 0.18s var(--ease);
+}
+
+.admin-sidebar__collapse-btn:hover {
+  color: var(--on-inverse);
 }
 
 .admin-nav {
@@ -2894,20 +2959,25 @@ textarea {
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
+  border-radius: 10px;
   font-size: 0.875rem;
   font-weight: 600;
-  color: #c7c7c7;
+  color: #9a9a9a;
+  white-space: nowrap;
+  overflow: hidden;
   transition: background-color 0.18s var(--ease), color 0.18s var(--ease);
 }
 
 .admin-nav a:hover {
   color: var(--on-inverse);
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.08);
 }
 
+/* Activo: amarillo corporativo + texto negro, pedido explícito del
+   rediseño (antes era blanco/negro, igual que el hover). */
 .admin-nav a[data-active='true'] {
   color: var(--ink);
-  background: var(--on-inverse);
+  background: var(--admin-accent);
 }
 
 .admin-sidebar__foot {
@@ -2919,6 +2989,10 @@ textarea {
   gap: 10px;
 }
 
+.admin-sidebar[data-collapsed='true'] .admin-sidebar__foot {
+  padding-inline: var(--sp-3);
+}
+
 .admin-sidebar__foot a {
   font-size: 0.8125rem;
   color: #c7c7c7;
@@ -2928,6 +3002,14 @@ textarea {
   color: var(--on-inverse);
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+.admin-sidebar__store-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+  overflow: hidden;
 }
 
 .admin-badge-dev {
@@ -2991,14 +3073,199 @@ textarea {
   height: 64px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-4);
+  gap: var(--sp-5);
   padding-inline: var(--sp-6);
   background: var(--surface);
   border-bottom: 1px solid var(--line);
   position: sticky;
   top: 0;
   z-index: 10;
+}
+
+.admin-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.admin-breadcrumb a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.admin-breadcrumb__current {
+  color: var(--ink);
+}
+
+/* Ocupa el lugar del buscador para los roles que no tienen ningún permiso
+   de lectura buscable (ver AdminShell.tsx, canSearch) -- sin esto el perfil
+   quedaba pegado contra el breadcrumb en vez de a la derecha. */
+.admin-topbar__spacer {
+  flex: 1;
+}
+
+.admin-topbar-search {
+  position: relative;
+  flex: 1;
+  max-width: 420px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding-inline: 12px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink-muted);
+  transition: border-color 0.18s var(--ease);
+}
+
+.admin-topbar-search:focus-within {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.admin-topbar-search__icon {
+  flex: none;
+}
+
+.admin-topbar-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: none;
+  font-size: 0.8125rem;
+  color: var(--ink);
+}
+
+.admin-topbar-search input:focus {
+  outline: none;
+}
+
+.admin-topbar-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.admin-topbar-search__kbd {
+  flex: none;
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  font-family: inherit;
+  font-size: 0.6875rem;
+  color: var(--ink-muted);
+}
+
+.admin-topbar-search__panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  max-height: 60vh;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12);
+  z-index: 61;
+  padding: var(--sp-2);
+}
+
+.admin-topbar-search__empty {
+  padding: var(--sp-3);
+  font-size: 0.8125rem;
+  color: var(--ink-muted);
+}
+
+.admin-topbar-search__group + .admin-topbar-search__group {
+  margin-top: var(--sp-2);
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--line);
+}
+
+.admin-topbar-search__group-title {
+  padding: 4px var(--sp-3);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+}
+
+.admin-topbar-search__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: 8px var(--sp-3);
+  border-radius: 8px;
+  font-size: 0.875rem;
+}
+
+.admin-topbar-search__item:hover {
+  background: var(--surface-soft);
+}
+
+.admin-profile-menu__trigger {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-muted);
+}
+
+.admin-profile-menu__trigger:hover {
+  color: var(--ink);
+}
+
+.admin-profile-menu__avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ink);
+  color: var(--on-inverse);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.admin-profile-menu__panel {
+  min-width: 200px;
+  padding: var(--sp-2);
+}
+
+.admin-profile-menu__identity {
+  padding: 8px var(--sp-3) var(--sp-2);
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 4px;
+}
+
+.admin-profile-menu__name {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.admin-profile-menu__role {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+  text-transform: capitalize;
+}
+
+.admin-profile-menu__logout {
+  width: 100%;
+  text-align: left;
+  border-radius: 8px;
 }
 
 .admin-burger {
@@ -3065,6 +3332,170 @@ textarea {
   flex-wrap: wrap;
 }
 
+.admin-page-head__title {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+}
+
+.admin-page-head__icon {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: var(--admin-accent-soft);
+  color: var(--admin-accent-ink);
+}
+
+/* ── KPI cards (Ventas diarias y cualquier otra pantalla admin con
+   indicadores) -- deliberadamente separado de .admin-stats/.admin-stat de
+   arriba (Panel/Finanzas, fuera de alcance de este rediseño) para no
+   arrastrar cambios visuales a esas pantallas. ── */
+.admin-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-6);
+}
+
+.admin-kpi-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: 22px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.admin-kpi-card[data-tone='accent'] {
+  background: var(--admin-accent-soft);
+  border-color: #f5e6a3;
+}
+
+.admin-kpi-card__icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--surface-soft);
+  color: var(--ink);
+}
+
+.admin-kpi-card[data-tone='accent'] .admin-kpi-card__icon {
+  background: var(--admin-accent);
+  color: var(--admin-accent-ink);
+}
+
+.admin-kpi-card__body {
+  min-width: 0;
+}
+
+.admin-kpi-card__label {
+  font-size: 0.8125rem;
+  color: var(--ink-muted);
+}
+
+.admin-kpi-card__value-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+
+.admin-kpi-card__value {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.admin-kpi-card__delta {
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.admin-kpi-card__delta[data-positive='true'] {
+  color: var(--success);
+}
+
+.admin-kpi-card__delta[data-positive='false'] {
+  color: var(--sale);
+}
+
+.admin-kpi-card__period {
+  margin-top: 2px;
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+/* ── Barra unificada de filtros + acciones (Ventas diarias) ── */
+.admin-toolbar-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-5);
+}
+
+.admin-toolbar-row .toolbar {
+  margin-bottom: 0;
+  padding-block: 0;
+  border-bottom: none;
+  flex: 1;
+}
+
+/* .row (ver globals.css arriba) solo envuelve sus hijos por debajo de
+   640px -- acá, con 3 <select> nuevos sumados a Desde/Hasta/Filtrar/Hoy, el
+   renglón ya no entra en una sola línea bastante antes de ese punto (ej.
+   tablet, ~768px) y desbordaba horizontalmente toda la página. Envolver
+   siempre es seguro (flex-wrap:wrap no hace nada si ya entra en una línea),
+   así que no hace falta otro breakpoint -- solo escalarlo para este
+   formulario en particular, sin tocar el .row genérico que usan otras
+   pantallas. */
+.admin-toolbar-row .toolbar .row {
+  flex-wrap: wrap;
+}
+
+.admin-toolbar-select {
+  height: 38px;
+  padding-inline: var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 0.8125rem;
+}
+
+.admin-toolbar-actions {
+  display: flex;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.admin-toolbar-cta {
+  background: var(--admin-accent);
+  border-color: var(--admin-accent);
+  color: var(--admin-accent-ink);
+  height: 44px;
+  gap: 8px;
+}
+
+.admin-toolbar-cta:hover {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--admin-accent);
+}
+
 .admin-stats {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -3096,6 +3527,14 @@ textarea {
 .admin-card {
   background: var(--surface);
   border: 1px solid var(--line);
+  border-radius: 12px;
+  /* Sombra muy suave, pedida por el rediseño -- primer uso de box-shadow en
+     el admin (antes era deliberadamente plano, sin sombras). Sin
+     overflow:hidden a propósito: RowActionsMenu.tsx (y otros menús
+     contextuales existentes) despliegan un panel absolute que necesita
+     poder sobresalir del borde de la tarjeta, sobre todo en las últimas
+     filas de una tabla -- un overflow:hidden acá se lo recortaría. */
+  box-shadow: 0 1px 2px rgba(17, 17, 17, 0.04);
 }
 
 .admin-chart-legend {
@@ -3367,6 +3806,17 @@ textarea {
   border-bottom: 0;
 }
 
+/* Modificador solo de Ventas diarias -- fila más alta (68-76px) y hover,
+   sin tocar .admin-table td de arriba (compartida por Categorías,
+   Clientes, Inventario, etc., fuera de alcance de este rediseño). */
+.admin-table--sales td {
+  padding-block: var(--sp-4);
+}
+
+.admin-table--sales tbody tr:hover td {
+  background: var(--surface-soft);
+}
+
 /* Lista de artículos de una venta (SaleForm) -- cada línea es una fila de
    grid (no <table>) para poder mostrar números grandes y legibles (precio
    venta/costo/ganancia) sin apretarlos en celdas angostas. Mismas columnas
@@ -3611,26 +4061,39 @@ textarea {
   line-height: 1;
 }
 
-/* Select de estado de venta (SalesTable.tsx) -- se ve como una pastilla de
-   color en vez de un <select> normal, para poder distinguir de un vistazo
-   en qué estado está cada venta sin abrir cada fila. */
+/* Pastilla de estado de venta (SalesTable.tsx) -- el color de fondo real
+   (configurable en Generales -> Colores de estados de venta) va en este
+   span, no en el <select>; el ícono (PAYMENT_ICONS/DELIVERY_ICONS en
+   SalesTable.tsx) es puramente visual, el control editable real sigue
+   siendo el <select> nativo de adentro. */
+.admin-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 999px;
+  padding: 4px 8px 4px 10px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
 .admin-status-select {
   appearance: none;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  padding: 4px 28px 4px 12px;
+  border: none;
+  background: none;
+  padding: 0 16px 0 0;
   font-size: 0.75rem;
   font-weight: 700;
   font-family: inherit;
+  color: inherit;
   cursor: pointer;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 8px center;
+  background-position: right center;
   background-size: 12px;
 }
 
 .admin-status-select:focus {
-  outline: 2px solid var(--ink);
+  outline: 2px solid currentColor;
   outline-offset: 1px;
 }
 
@@ -3708,10 +4171,184 @@ textarea {
   object-fit: contain;
 }
 
+/* Miniatura ~44x44 con esquinas redondeadas, solo en Ventas diarias (el
+   resto de las tablas -- Categorías, Inventario, Parches -- se quedan con
+   el tamaño/forma de arriba, fuera de alcance de este rediseño). El ícono
+   de respaldo (IconBox, ver SalesTable.tsx) ya es el "placeholder elegante"
+   para cuando la venta no tiene imageUrl -- antes esa celda quedaba vacía. */
+.admin-table--sales .admin-table__thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  color: var(--ink-muted);
+}
+
+.admin-table--sales .admin-table__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .admin-empty {
   padding: var(--sp-9) var(--sp-5);
   text-align: center;
   color: var(--ink-muted);
+}
+
+/* ── Columnas específicas de Ventas diarias ── */
+.admin-table__date {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  white-space: nowrap;
+}
+
+.admin-table__time {
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+}
+
+.admin-table__channel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-muted);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+/* Números tabulares (format monetario) alineados a la derecha, como pide
+   la especificación para precio compra/venta/ganancia. */
+.admin-table__num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ── Paginación (Pagination.tsx) -- nueva, no existía antes en el admin ── */
+.admin-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-4) var(--sp-5);
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+.admin-pagination__summary {
+  white-space: nowrap;
+}
+
+.admin-pagination__controls {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-5);
+  flex-wrap: wrap;
+}
+
+.admin-pagination__size {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8125rem;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.admin-pagination__size select {
+  height: 32px;
+  padding-inline: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 0.8125rem;
+  color: var(--ink);
+}
+
+.admin-pagination__pages {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.admin-pagination__nav,
+.admin-pagination__page {
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink);
+  transition: background-color 0.18s var(--ease);
+}
+
+.admin-pagination__nav:hover:not(:disabled),
+.admin-pagination__page:hover {
+  background: var(--surface-soft);
+}
+
+.admin-pagination__nav:disabled {
+  color: var(--ink-muted);
+  cursor: not-allowed;
+}
+
+.admin-pagination__nav-icon--prev {
+  transform: rotate(90deg);
+}
+
+.admin-pagination__nav-icon--next {
+  transform: rotate(-90deg);
+}
+
+/* Página activa en amarillo, pedido explícito del rediseño. */
+.admin-pagination__page[data-active='true'] {
+  background: var(--admin-accent);
+  color: var(--admin-accent-ink);
+}
+
+.admin-pagination__ellipsis {
+  width: 30px;
+  text-align: center;
+  color: var(--ink-muted);
+}
+
+/* ── Skeleton de carga (ventas/loading.tsx) -- convención real de Next.js
+   App Router, no una animación aparte superpuesta a la página. ── */
+.admin-skeleton__block {
+  background: var(--surface-muted);
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .admin-skeleton__block {
+    animation: admin-skeleton-pulse 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes admin-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.admin-skeleton__row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-5);
+  padding: var(--sp-4) var(--sp-5);
+  border-bottom: 1px solid var(--line);
+}
+
+.admin-skeleton__row:last-child {
+  border-bottom: none;
 }
 
 .admin-icon-btn {
@@ -3721,6 +4358,7 @@ textarea {
   align-items: center;
   justify-content: center;
   border: 1px solid var(--line);
+  border-radius: 8px;
   transition: border-color 0.18s var(--ease), background-color 0.18s var(--ease);
 }
 
@@ -4310,6 +4948,22 @@ textarea {
   .admin-sidebar[data-open="true"] {
     transform: translateX(0);
   }
+  /* El colapso a solo-íconos es una comodidad de escritorio -- el drawer de
+     mobile siempre es a ancho completo, sin importar la preferencia
+     guardada, y el botón de contraer (sin sentido en un drawer que ya se
+     cierra solo al navegar) se oculta. */
+  .admin-sidebar[data-collapsed='true'] {
+    width: 260px;
+    max-width: 80vw;
+  }
+  .admin-sidebar[data-collapsed='true'] .admin-sidebar__logo-text,
+  .admin-sidebar[data-collapsed='true'] .admin-nav a span,
+  .admin-sidebar[data-collapsed='true'] .admin-sidebar__foot-label {
+    display: inline;
+  }
+  .admin-sidebar__collapse-btn {
+    display: none;
+  }
   .admin-sidebar__backdrop {
     display: block;
     position: fixed;
@@ -4332,6 +4986,17 @@ textarea {
   .admin-form__grid,
   .admin-form__grid--3 {
     grid-template-columns: 1fr;
+  }
+  /* Ventas diarias: 4 KPI en una fila es demasiado angosto por tarjeta
+     debajo de ~980px -- 2x2, igual criterio que .admin-stats de arriba. */
+  .admin-kpi-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .admin-topbar-search {
+    max-width: none;
+  }
+  .admin-topbar-search__kbd {
+    display: none;
   }
 }
 
@@ -4379,11 +5044,48 @@ textarea {
     width: 100%;
   }
   .admin-content .toolbar .row .admin-field,
-  .admin-content .toolbar .row .btn {
+  .admin-content .toolbar .row .btn,
+  .admin-content .toolbar .row .admin-toolbar-select {
     width: 100%;
   }
   .admin-content .toolbar .row > .link-underline {
     text-align: center;
+  }
+
+  /* Ventas diarias en mobile: 1 columna (4 tarjetas angostas en 2 columnas
+     ya aprietan demasiado el valor grande + el delta en pantallas chicas). */
+  .admin-kpi-row {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-toolbar-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-toolbar-actions {
+    justify-content: stretch;
+  }
+
+  .admin-toolbar-actions .btn {
+    flex: 1;
+  }
+
+  /* El nombre de la sección en el breadcrumb alcanza con el actual en
+     mobile -- "Panel /" de más ocupa espacio que no sobra junto al
+     buscador. */
+  .admin-breadcrumb a,
+  .admin-breadcrumb span[aria-hidden] {
+    display: none;
+  }
+
+  .admin-pagination {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-pagination__controls {
+    justify-content: space-between;
   }
 
   /* Las tablas del admin dejan de desbordar horizontalmente: cada fila
