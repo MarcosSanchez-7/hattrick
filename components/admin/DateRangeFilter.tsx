@@ -81,25 +81,27 @@ export function DateRangeFilter({
       style={{ marginBottom: 24, alignItems: "flex-end" }}
     >
       <div className="row gap-3">
-        <div className="admin-field">
-          <label htmlFor="from">Desde</label>
-          <input
-            id="from"
-            type="date"
-            name="from"
-            value={from}
-            onChange={(e) => setFrom(e.target.value)}
-          />
-        </div>
-        <div className="admin-field">
-          <label htmlFor="to">Hasta</label>
-          <input
-            id="to"
-            type="date"
-            name="to"
-            value={to}
-            onChange={(e) => setTo(e.target.value)}
-          />
+        <div className="admin-field-pair">
+          <div className="admin-field">
+            <label htmlFor="from">Desde</label>
+            <input
+              id="from"
+              type="date"
+              name="from"
+              value={from}
+              onChange={(e) => setFrom(e.target.value)}
+            />
+          </div>
+          <div className="admin-field">
+            <label htmlFor="to">Hasta</label>
+            <input
+              id="to"
+              type="date"
+              name="to"
+              value={to}
+              onChange={(e) => setTo(e.target.value)}
+            />
+          </div>
         </div>
         {children}
         <button type="submit" className="btn btn--ghost btn--sm">

@@ -4097,29 +4097,6 @@ textarea {
   outline-offset: 1px;
 }
 
-/* Fila desplegable de SalesTable.tsx -- flecha para ver Vendedor/Nota sin
-   ir a la ficha completa de la venta. */
-.admin-table__expand-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  flex: none;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  cursor: pointer;
-  transition: transform 0.18s var(--ease), border-color 0.18s var(--ease);
-}
-
-.admin-table__expand-btn:hover {
-  border-color: var(--ink);
-}
-
-.admin-table__expand-btn[data-open='true'] {
-  transform: rotate(180deg);
-}
-
 .admin-table__expand-panel {
   background: var(--surface-soft);
 }
@@ -4560,6 +4537,15 @@ textarea {
 
 .admin-form__grid--3 {
   grid-template-columns: repeat(3, 1fr);
+}
+
+/* Envuelve Desde+Hasta (DateRangeFilter.tsx) para poder ponerlos lado a
+   lado en mobile en la Ventas diarias (ver .admin-toolbar-row más abajo)
+   sin afectar las demás páginas que usan DateRangeFilter -- display:contents
+   por defecto hace que sus dos .admin-field se comporten exactamente como
+   si fueran hijos directos de .row, igual que antes de este wrapper. */
+.admin-field-pair {
+  display: contents;
 }
 
 .admin-field {
@@ -5052,15 +5038,48 @@ textarea {
     text-align: center;
   }
 
-  /* Ventas diarias en mobile: 1 columna (4 tarjetas angostas en 2 columnas
-     ya aprietan demasiado el valor grande + el delta en pantallas chicas). */
+  /* Ventas diarias en mobile: se queda en 2x2 (como tablet) en vez de 1
+     columna -- la versión anterior (1 columna) ocupaba 4 tarjetas de alto
+     completo antes de llegar a la tabla, demasiado espacio para el valor
+     que aportan. Más compactas (padding/tamaños reducidos) para que las 4
+     entren cómodas en 2 filas en vez de 4. */
   .admin-kpi-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--sp-3);
+    margin-bottom: var(--sp-5);
+  }
+  .admin-kpi-card {
+    padding: var(--sp-3);
+    gap: var(--sp-2);
+  }
+  .admin-kpi-card__icon {
+    width: 32px;
+    height: 32px;
+  }
+  .admin-kpi-card__value {
+    font-size: 1.1875rem;
+  }
+  .admin-kpi-card__label,
+  .admin-kpi-card__period {
+    font-size: 0.75rem;
   }
 
   .admin-toolbar-row {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  /* Desde/Hasta lado a lado en vez de dos renglones completos cada uno --
+     son dos fechas cortas, no necesitan el ancho completo por separado.
+     Escapa a .admin-field-pair del display:contents de arriba SOLO en
+     este contexto (Ventas diarias); el resto de los usos de
+     DateRangeFilter.tsx no tiene un ancestro .admin-toolbar-row y sigue
+     sin cambios. */
+  .admin-toolbar-row .admin-field-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--sp-3);
+    width: 100%;
   }
 
   .admin-toolbar-actions {

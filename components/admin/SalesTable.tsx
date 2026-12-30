@@ -379,47 +379,46 @@ export function SalesTable({
 
                   return (
                     <Fragment key={item.id}>
-                      <tr>
+                      <tr data-expanded={isExpanded ? "true" : "false"}>
                         <td>
-                          <div className="row gap-2" style={{ alignItems: "center" }}>
-                            <button
-                              type="button"
-                              className="admin-table__expand-btn"
-                              data-open={isExpanded ? "true" : "false"}
-                              onClick={() => toggleExpanded(item.id)}
-                              aria-label={isExpanded ? "Ocultar detalles" : "Ver detalles"}
-                              aria-expanded={isExpanded}
-                            >
-                              <IconChevron className="icon--sm" />
-                            </button>
-                            <div className="admin-table__thumb">
-                              {item.imageUrl ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img
-                                  src={imageVariant(item.imageUrl, "thumb")}
-                                  alt={item.name}
-                                  loading="lazy"
-                                />
-                              ) : (
-                                <IconBox className="icon--sm" aria-hidden="true" />
-                              )}
-                            </div>
-                            <div>
-                              <div style={{ fontWeight: 600 }}>{item.name}</div>
-                              <div className="meta">
-                                Talla {item.size}
-                                {item.note ? ` · ${item.note}` : ""}
+                          <button
+                            type="button"
+                            className="admin-table__row-toggle"
+                            onClick={() => toggleExpanded(item.id)}
+                            aria-label={isExpanded ? "Ocultar detalles" : "Ver detalles"}
+                            aria-expanded={isExpanded}
+                          >
+                            <div className="row gap-2" style={{ alignItems: "center" }}>
+                              <div className="admin-table__thumb">
+                                {item.imageUrl ? (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img
+                                    src={imageVariant(item.imageUrl, "thumb")}
+                                    alt={item.name}
+                                    loading="lazy"
+                                  />
+                                ) : (
+                                  <IconBox className="icon--sm" aria-hidden="true" />
+                                )}
                               </div>
+                              <div>
+                                <div style={{ fontWeight: 600 }}>{item.name}</div>
+                                <div className="meta">
+                                  Talla {item.size}
+                                  {item.note ? ` · ${item.note}` : ""}
+                                </div>
+                              </div>
+                              {sale.customerNote ? (
+                                <span
+                                  className="admin-table__note-flag"
+                                  title={`Nota: ${sale.customerNote}`}
+                                >
+                                  <IconDocument className="icon--sm" />
+                                </span>
+                              ) : null}
                             </div>
-                            {sale.customerNote ? (
-                              <span
-                                className="admin-table__note-flag"
-                                title={`Nota: ${sale.customerNote}`}
-                              >
-                                <IconDocument className="icon--sm" />
-                              </span>
-                            ) : null}
-                          </div>
+                            <IconChevron className="icon--sm admin-table__row-chevron" />
+                          </button>
                         </td>
                         <td className="meta" data-label="Fecha">
                           <div className="admin-table__date">
