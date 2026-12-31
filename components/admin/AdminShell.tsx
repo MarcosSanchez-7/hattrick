@@ -3,10 +3,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { hasPermission, type AdminRole } from "@/lib/admin-auth";
+import { hasPermission, ROLE_LABELS, type AdminRole } from "@/lib/admin-auth";
 import { AdminNav, adminSectionLabel } from "@/components/admin/AdminNav";
 import { AdminHeartbeat } from "@/components/admin/AdminHeartbeat";
-import { AdminProfileMenu } from "@/components/admin/AdminProfileMenu";
+import { AdminLogoutButton } from "@/components/admin/AdminLogoutButton";
+import { AdminProfileMenu, getInitials } from "@/components/admin/AdminProfileMenu";
 import { AdminTopbarSearch } from "@/components/admin/AdminTopbarSearch";
 import { IconChevron, IconClose, IconExternal, IconMenu } from "@/components/ui/Icons";
 
@@ -77,6 +78,23 @@ export function AdminShell({
         </div>
         <AdminNav role={role} />
         <div className="admin-sidebar__foot">
+          {/* Solo visible en mobile (ver .admin-sidebar__mobile-profile en
+              globals.css) -- en desktop el perfil vive en el topbar
+              (AdminProfileMenu). Acá no hace falta otro desplegable: el
+              cajón entero ya es la "revelación", así que nombre/rol/cerrar
+              sesión se muestran directo, sin anidar un menú dentro de otro. */}
+          <div className="admin-sidebar__mobile-profile">
+            <span className="admin-sidebar__mobile-profile-avatar">
+              {getInitials(name) || "?"}
+            </span>
+            <div className="admin-sidebar__mobile-profile-identity">
+              <span className="admin-sidebar__mobile-profile-name">{name}</span>
+              <span className="admin-sidebar__mobile-profile-role">
+                {ROLE_LABELS[role] ?? role}
+              </span>
+            </div>
+            <AdminLogoutButton className="admin-sidebar__mobile-profile-logout" />
+          </div>
           <a
             href="/"
             target="_blank"

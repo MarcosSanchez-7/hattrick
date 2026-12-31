@@ -3012,6 +3012,70 @@ textarea {
   overflow: hidden;
 }
 
+/* Oculto por defecto (escritorio, donde el perfil vive en el topbar) --
+   .admin-profile-menu lo reemplaza acá en mobile (ver @media 980px). */
+.admin-sidebar__mobile-profile {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: var(--sp-3);
+  margin-bottom: var(--sp-3);
+  border-bottom: 1px solid rgba(250, 250, 250, 0.14);
+}
+
+.admin-sidebar__mobile-profile-avatar {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--admin-accent);
+  color: var(--admin-accent-ink);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.admin-sidebar__mobile-profile-identity {
+  min-width: 0;
+  flex: 1;
+}
+
+.admin-sidebar__mobile-profile-name {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--on-inverse);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-sidebar__mobile-profile-role {
+  display: block;
+  margin-top: 1px;
+  font-size: 0.6875rem;
+  color: #9a9a9a;
+  text-transform: capitalize;
+}
+
+.admin-sidebar__mobile-profile-logout {
+  flex: none;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #c7c7c7;
+  background: none;
+  border: 1px solid rgba(250, 250, 250, 0.2);
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+
+.admin-sidebar__mobile-profile-logout:hover:not(:disabled) {
+  color: var(--on-inverse);
+  border-color: rgba(250, 250, 250, 0.4);
+}
+
 .admin-badge-dev {
   display: inline-flex;
   align-items: center;
@@ -3109,10 +3173,26 @@ textarea {
   flex: 1;
 }
 
-.admin-topbar-search {
+/* Envuelve el trigger de solo-ícono (mobile) + la barra completa -- en
+   desktop es un simple passthrough de tamaño (ver .admin-topbar-search de
+   abajo, que hace el trabajo visual real ahí). */
+.admin-topbar-search-wrap {
   position: relative;
   flex: 1;
   max-width: 420px;
+}
+
+.admin-topbar-search__trigger {
+  display: none;
+}
+
+.admin-topbar-search__close {
+  display: none;
+}
+
+.admin-topbar-search {
+  position: relative;
+  width: 100%;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -4950,6 +5030,17 @@ textarea {
   .admin-sidebar__collapse-btn {
     display: none;
   }
+  /* Perfil: con el sidebar en modo cajón, el perfil vive directo ahí (ver
+     .admin-sidebar__mobile-profile más abajo) en vez de en un desplegable
+     aparte del topbar -- un elemento angosto menos peleando por espacio en
+     el topbar, y sin anidar un menú dentro de otro (el cajón ya es la
+     revelación). En escritorio (>980px) sigue en el topbar como siempre. */
+  .admin-profile-menu {
+    display: none;
+  }
+  .admin-sidebar__mobile-profile {
+    display: flex;
+  }
   .admin-sidebar__backdrop {
     display: block;
     position: fixed;
@@ -5036,6 +5127,74 @@ textarea {
   }
   .admin-content .toolbar .row > .link-underline {
     text-align: center;
+  }
+
+  /* Buscador del topbar: arranca como ícono solo -- el burger + breadcrumb +
+     barra completa + perfil no entraban juntos en una pantalla angosta
+     (eso es lo que rompía la página y la sacaba de pantalla: el <input>
+     tiene un ancho mínimo de contenido que el flexbox no podía achicar más
+     allá de cierto punto). Al tocar el ícono, la barra completa pasa a
+     ocupar todo el ancho del topbar (position:absolute sobre .admin-topbar,
+     que ya es positioned por ser sticky) con su propio botón de cerrar. */
+  .admin-topbar-search-wrap {
+    flex: none;
+    max-width: none;
+    /* Sin esto, el wrap (position:relative de base) es el contenedor de
+       .admin-topbar-search--mobile-open en vez de .admin-topbar -- y como
+       el wrap se achica al tamaño del ícono (flex:none, sin ancho propio),
+       el overlay "a pantalla completa" terminaba encogido a ese mismo
+       tamaño en vez de cubrir todo el topbar. .admin-topbar ya es
+       positioned (sticky), así que sigue siendo un contenedor válido para
+       el inset:0 del overlay. */
+    position: static;
+  }
+  .admin-topbar-search__trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    flex: none;
+    color: var(--ink-muted);
+  }
+  .admin-topbar-search {
+    display: none;
+  }
+  .admin-topbar-search--mobile-open {
+    display: flex;
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    z-index: 20;
+    margin-inline: calc(var(--sp-4) * -1);
+    padding-inline: var(--sp-4);
+    border-radius: 0;
+    border: none;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .admin-topbar-search--mobile-open .admin-topbar-search__kbd {
+    display: none;
+  }
+  .admin-topbar-search__close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    color: var(--ink-muted);
+  }
+
+  /* Evita el auto-zoom de iOS Safari al enfocar un input/select con
+     font-size menor a 16px -- afectaba el buscador (13px) y hacía que toda
+     la página quedara "pegada" en zoom tras usarlo, sin volver atrás sola. */
+  .admin-topbar-search input,
+  .admin-toolbar-select,
+  .admin-field input,
+  .admin-field select,
+  .admin-status-select {
+    font-size: 16px;
   }
 
   /* Ventas diarias en mobile: se queda en 2x2 (como tablet) en vez de 1

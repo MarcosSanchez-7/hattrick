@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { IconSearch } from "@/components/ui/Icons";
+import { IconClose, IconSearch } from "@/components/ui/Icons";
 import type { SearchResponse, SearchResultGroup } from "@/app/api/admin/search/route";
 
 const GROUPS: { key: keyof SearchResponse; label: string }[] = [
@@ -21,6 +21,10 @@ export function AdminTopbarSearch() {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
+  // Solo importa en mobile (ver .admin-topbar-search en globals.css) -- en
+  // desktop la barra completa ya está siempre visible, este estado no tiene
+  // ningún efecto ahí.
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<SearchResponse | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -62,11 +66,13 @@ export function AdminTopbarSearch() {
     const onClickOutside = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setOpen(false);
+        setMobileOpen(false);
       }
     };
     const onEscape = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setOpen(false);
+        setMobileOpen(false);
         inputRef.current?.blur();
       }
     };
@@ -75,6 +81,7 @@ export function AdminTopbarSearch() {
     const onShortcut = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
+        setMobileOpen(true);
         inputRef.current?.focus();
         setOpen(true);
       }
@@ -101,21 +108,56 @@ export function AdminTopbarSearch() {
   };
 
   return (
-    <div className="admin-topbar-search" ref={containerRef}>
-      <IconSearch className="icon--sm admin-topbar-search__icon" />
-      <input
-        ref={inputRef}
-        type="search"
-        placeholder="Buscar venta, artículo o cliente..."
-        value={query}
-        onFocus={() => setOpen(true)}
-        onChange={(e) => {
-          setQuery(e.target.value);
-          setOpen(true);
+    <div className="admin-topbar-search-wrap" ref={containerRef}>
+      {/* Solo visible en mobile -- la lupa arranca como ícono (ver pedido
+          explícito: "hazla inicialmente como ícono y al tocarla se
+          despliega"), la barra completa de abajo reemplaza el resto del
+          topbar al tocarla (ver .admin-topbar-search--mobile-open). En
+          desktop este botón queda oculto por CSS y nunca se monta la razón
+          de ser de mobileOpen. */}
+      <button
+        type="button"
+        className="admin-topbar-search__trigger"
+        aria-label="Buscar"
+        onClick={() => {
+          setMobileOpen(true);
+          requestAnimationFrame(() => inputRef.current?.focus());
         }}
-        aria-label="Buscar venta, artículo o cliente"
-      />
-      <kbd className="admin-topbar-search__kbd">Ctrl K</kbd>
+      >
+        <IconSearch className="icon--sm" />
+      </button>
+
+      <div
+        className={`admin-topbar-search${mobileOpen ? " admin-topbar-search--mobile-open" : ""}`}
+      >
+        <IconSearch className="icon--sm admin-topbar-search__icon" />
+        <input
+          ref={inputRef}
+          type="search"
+          placeholder="Buscar venta, artículo o cliente..."
+          value={query}
+          onFocus={() => setOpen(true)}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setOpen(true);
+          }}
+          aria-label="Buscar venta, artículo o cliente"
+        />
+        <kbd className="admin-topbar-search__kbd">Ctrl K</kbd>
+        <button
+          type="button"
+          className="admin-topbar-search__close"
+          aria-label="Cerrar búsqueda"
+          onClick={() => {
+            setMobileOpen(false);
+            setOpen(false);
+            setQuery("");
+            setResult(null);
+          }}
+        >
+          <IconClose className="icon--sm" />
+        </button>
+      </div>
 
       {open && query.trim().length >= 2 ? (
         <div className="admin-topbar-search__panel" role="listbox">
