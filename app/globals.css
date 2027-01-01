@@ -5171,7 +5171,6 @@ textarea {
     inset: 0;
     height: 100%;
     z-index: 20;
-    margin-inline: calc(var(--sp-4) * -1);
     padding-inline: var(--sp-4);
     border-radius: 0;
     border: none;
@@ -5197,20 +5196,37 @@ textarea {
      que aportan. Más compactas (padding/tamaños reducidos) para que las 4
      entren cómodas en 2 filas en vez de 4. */
   .admin-kpi-row {
-    grid-template-columns: repeat(2, 1fr);
+    /* minmax(0, …): con 1fr un monto largo ensanchaba la columna y la grilla
+       se salía por la derecha (recortada por el overflow-x: clip del body). */
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--sp-3);
     margin-bottom: var(--sp-5);
   }
+  /* El icono va en la esquina para que el monto use todo el ancho de la
+     tarjeta: al lado del icono no entraban montos de 8-9 dígitos. */
   .admin-kpi-card {
+    position: relative;
     padding: var(--sp-3);
-    gap: var(--sp-2);
   }
   .admin-kpi-card__icon {
-    width: 32px;
-    height: 32px;
+    position: absolute;
+    top: var(--sp-2);
+    right: var(--sp-2);
+    width: 28px;
+    height: 28px;
+  }
+  .admin-kpi-card__body {
+    flex: 1;
+  }
+  .admin-kpi-card__label {
+    padding-right: 28px;
   }
   .admin-kpi-card__value {
-    font-size: 1.1875rem;
+    font-size: 1.0625rem;
+    /* Último recurso en pantallas muy angostas: partir antes que salirse. */
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-width: 0;
   }
   .admin-kpi-card__label,
   .admin-kpi-card__period {
