@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { IconDotsVertical } from "@/components/ui/Icons";
 
@@ -21,6 +21,42 @@ export type RowAction =
  * para "Eliminar venta", que no navega a ningún lado). */
 export function RowActionsMenu({ actions, label = "Acciones" }: { actions: RowAction[]; label?: string }) {
   const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  // El panel se ubica contra la ventana (position: fixed) y no contra el
+  // botón: así no lo recorta el overflow de .admin-table-wrap, no se sale por
+  // los costados y, si abajo no hay lugar (última fila), abre hacia arriba.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const trigger = triggerRef.current;
+      const panel = panelRef.current;
+      if (!trigger || !panel) return;
+      const margin = 8;
+      const gap = 6;
+      const anchor = trigger.getBoundingClientRect();
+      const { offsetWidth: width, offsetHeight: height } = panel;
+      const viewportWidth = document.documentElement.clientWidth;
+      const left = Math.max(margin, Math.min(anchor.right - width, viewportWidth - width - margin));
+      const below = anchor.bottom + gap;
+      const fitsBelow = below + height <= window.innerHeight - margin;
+      const top = fitsBelow ? below : Math.max(margin, anchor.top - gap - height);
+      Object.assign(panel.style, {
+        position: "fixed",
+        top: `${top}px`,
+        left: `${left}px`,
+        right: "auto",
+      });
+    };
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [open]);
 
   // Navegación por teclado (pedido explícito de la especificación) -- el
   // backdrop ya cierra con un click afuera, esto suma Escape sin necesidad
@@ -38,6 +74,7 @@ export function RowActionsMenu({ actions, label = "Acciones" }: { actions: RowAc
   return (
     <div className="admin-section-menu">
       <button
+        ref={triggerRef}
         type="button"
         className="admin-icon-btn"
         aria-label={open ? `Cerrar ${label.toLowerCase()}` : label}
@@ -55,7 +92,7 @@ export function RowActionsMenu({ actions, label = "Acciones" }: { actions: RowAc
             aria-label="Cerrar menú"
             onClick={() => setOpen(false)}
           />
-          <div className="admin-section-menu__panel">
+          <div ref={panelRef} className="admin-section-menu__panel">
             {actions.map((action) =>
               action.kind === "link" ? (
                 <Link
