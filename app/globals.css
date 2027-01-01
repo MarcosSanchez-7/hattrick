@@ -3893,8 +3893,11 @@ textarea {
   padding-block: var(--sp-4);
 }
 
-.admin-table--sales tbody tr:hover td {
-  background: var(--surface-soft);
+/* Solo con puntero real: en táctil el :hover queda pegado tras tocar la fila. */
+@media (hover: hover) {
+  .admin-table--sales tbody tr:hover td {
+    background: var(--surface-soft);
+  }
 }
 
 /* Lista de artículos de una venta (SaleForm) -- cada línea es una fila de
@@ -5009,10 +5012,12 @@ textarea {
     transform: translateX(-100%);
     transition: transform 0.22s var(--ease);
     z-index: 50;
-    box-shadow: 8px 0 24px rgba(0, 0, 0, 0.25);
   }
+  /* La sombra solo con el cajón abierto: cerrado queda fuera de pantalla
+     (translateX(-100%)) pero su sombra igual asomaba por el borde izquierdo. */
   .admin-sidebar[data-open="true"] {
     transform: translateX(0);
+    box-shadow: 8px 0 24px rgba(0, 0, 0, 0.25);
   }
   /* El colapso a solo-íconos es una comodidad de escritorio -- el drawer de
      mobile siempre es a ancho completo, sin importar la preferencia
@@ -5186,17 +5191,6 @@ textarea {
     color: var(--ink-muted);
   }
 
-  /* Evita el auto-zoom de iOS Safari al enfocar un input/select con
-     font-size menor a 16px -- afectaba el buscador (13px) y hacía que toda
-     la página quedara "pegada" en zoom tras usarlo, sin volver atrás sola. */
-  .admin-topbar-search input,
-  .admin-toolbar-select,
-  .admin-field input,
-  .admin-field select,
-  .admin-status-select {
-    font-size: 16px;
-  }
-
   /* Ventas diarias en mobile: se queda en 2x2 (como tablet) en vez de 1
      columna -- la versión anterior (1 columna) ocupaba 4 tarjetas de alto
      completo antes de llegar a la tabla, demasiado espacio para el valor
@@ -5287,6 +5281,22 @@ textarea {
     border: 1px solid var(--line);
     padding: var(--sp-4);
     margin-bottom: var(--sp-3);
+  }
+
+  /* Ventas ya vive dentro de .admin-card: una tarjeta por fila era una
+     tarjeta dentro de otra (borde doble y ancho perdido). Acá las filas se
+     separan solo con una línea. */
+  .admin-table--sales tr {
+    border-width: 0 0 1px;
+    margin-bottom: 0;
+    padding: var(--sp-3);
+  }
+  .admin-table--sales tr[data-expanded='true'] {
+    border-bottom: 0;
+  }
+  .admin-table--sales tr td.admin-table__expand-panel:first-child {
+    margin-bottom: 0;
+    border-bottom: 0;
   }
 
   .admin-table td {
@@ -5456,6 +5466,20 @@ textarea {
   }
   .sale-item__remove:hover {
     background: #ef4444;
+  }
+}
+
+/* Evita el auto-zoom de iOS Safari al enfocar un input/select con font-size
+   menor a 16px. Por tipo de puntero y no solo por ancho: un iPhone en
+   horizontal supera los 640px. */
+@media (max-width: 640px), (hover: none) and (pointer: coarse) {
+  .admin-topbar-search input,
+  .admin-toolbar-select,
+  .admin-field input,
+  .admin-field select,
+  .admin-status-select,
+  .admin-pagination__size select {
+    font-size: 16px;
   }
 }
 
